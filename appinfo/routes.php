@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return ['routes' => [
+    ['name' => 'editor#index', 'url' => '/editor/{fileId}', 'verb' => 'GET', 'requirements' => ['fileId' => '\\d+']],
     ['name' => 'file#meta', 'url' => '/api/files/{fileId}/meta', 'verb' => 'GET', 'requirements' => ['fileId' => '\\d+']],
     ['name' => 'file#content', 'url' => '/api/files/{fileId}/content', 'verb' => 'GET', 'requirements' => ['fileId' => '\\d+']],
     ['name' => 'file#update', 'url' => '/api/files/{fileId}/content', 'verb' => 'PUT', 'requirements' => ['fileId' => '\\d+']],

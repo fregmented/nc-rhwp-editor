@@ -64,10 +64,12 @@ final class DocumentService {
         return $format;
     }
 
-    private function etag(File $file): string {
+    private function etag(File $file, string $contentHash): string {
         $etag = $file->getEtag();
         if ($etag === '' || preg_match('/["\x00-\x20\x7f]/', $etag)) { throw new ApiException(503, 'revision_unavailable', '파일 수정 토큰을 확인할 수 없습니다.'); }
-        return '"' . $etag . '"';
+        // Local storage의 NC ETag는 초 단위 mtime/inode/size에서 계산된다.
+        // 같은 초·같은 크기의 변경도 구분하도록 잠금 안의 바이트 해시를 포함한다.
+        return '"' . hash('sha256', "rhwp-v1\0" . $etag . "\0" . $contentHash) . '"';
     }
 
     /** 제한 + 1바이트까지만 디스크 임시 파일에 복사한다. 호출자가 소유한다. */
@@ -99,9 +101,9 @@ final class DocumentService {
         return $this->validator->validate(stream_get_meta_data($stream)['uri'], $this->format($file));
     }
 
-    private function metadata(File $file, bool $safe): array {
+    private function metadata(File $file, bool $safe, string $contentHash): array {
         return ['fileId' => $file->getId(), 'name' => $file->getName(), 'format' => $this->format($file),
-            'size' => $file->getSize(), 'etag' => $this->etag($file), 'canRead' => true,
+            'size' => $file->getSize(), 'etag' => $this->etag($file, $contentHash), 'canRead' => true,
             'canUpdate' => $file->isUpdateable() && !$file->isEncrypted() && $safe, 'maxDocumentBytes' => $this->limit()];
     }
 
@@ -113,7 +115,7 @@ final class DocumentService {
         try {
             $file = $this->file($id);
             $temp = $this->snapshot($file);
-            $meta = $this->metadata($file, $this->valid($temp, $file));
+            $meta = $this->metadata($file, $this->valid($temp, $file), hash_file('sha256', stream_get_meta_data($temp)['uri']));
             if ($content) { return [$meta, $temp]; }
             fclose($temp); $temp = null;
             return $meta;
@@ -147,12 +149,12 @@ final class DocumentService {
                     try {
                         // NC 35 View의 shared 잠금 획득 후, exclusive 승격 전에 실행된다.
                         $fresh = $this->file($id, true);
-                        if ($fresh->getPath() !== $file->getPath() || $this->etag($fresh) !== $match) {
-                            throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.');
-                        }
                         $original = $this->snapshot($fresh);
                         try {
                             $originalHash = hash_file('sha256', stream_get_meta_data($original)['uri']);
+                            if ($fresh->getPath() !== $file->getPath() || $this->etag($fresh, $originalHash) !== $match) {
+                                throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.');
+                            }
                             if ($fresh->isEncrypted() || !$this->valid($original, $fresh) || !$this->valid($staged, $fresh)) {
                                 throw new ApiException(422, 'protected_document', '보호된 문서는 원본 저장을 지원하지 않습니다.');
                             }
@@ -190,7 +192,7 @@ final class DocumentService {
                         if (hash_file('sha256', stream_get_meta_data($check)['uri']) !== $expectedHash) {
                             throw new ApiException(500, 'write_verification_failed', '저장 바이트 검증에 실패했습니다.');
                         }
-                        $result = $this->metadata($node, true);
+                        $result = $this->metadata($node, true, $expectedHash);
                     } finally { fclose($check); }
                 };
                 $this->events->addListener(BeforeNodeWrittenEvent::class, $listener);

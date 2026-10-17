@@ -1,4 +1,4 @@
-# 실제 API 계약 (P0·P2)
+# 실제 API 계약 (P0·P2·P3)
 
 근거 RHWP 커밋: `1a76570e833917d15817415a53c09ad61ab3203f`.
 
@@ -48,13 +48,25 @@ P0 테스트는 서버 OCP API의 실제 권한 의미를 확인하며 로그인
 `FileController`와 `DocumentService`는 NC AppFramework DI로 생성한다. `NoAdminRequired`만
 지정하고 로그인·2FA·CSRF 기본 검증을 유지한다. GET 데이터 경로도 CSRF 토큰이 필요하다.
 
+P3의 `/editor/{fileId}`는 NC의 `RENDER_AS_BASE` 레이아웃을 사용한다. 사용자 레이아웃의
+세션 감시기가 로그인 화면으로 강제 이동하는 동작을 피하고, 편집 화면을 유지한다.
+라우트의 로그인·2FA 검증은 그대로 유지한다. NC가 제공하는 CSRF 토큰과
+웹 루트 설정을 `@nextcloud/axios` 2.6.0 및 `@nextcloud/router` 3.2.0에서 읽는다.
+안전한 GET 셸만 `NoCSRFRequired`이며 파일 API의 CSRF 검증은 유지한다.
+메타/content ETag가 다르면 열기를 거절한다. PUT 성공 JSON·헤더의 ETag 일치와
+fileId·포맷을 검사한 뒤 `notifySaved()`를 호출한다. 잘못되거나 유실된 응답은 성공으로 처리하지 않는다.
+복사 다운로드와 모든 업로드 실패는 `notifySaved()`를 호출하지 않는다.
+
 메타데이터 및 PUT 성공은 다음 필드의 JSON과 동일한 `ETag` 헤더를 반환한다.
 
 ```json
 {"fileId":123,"name":"report.hwpx","format":"hwpx","size":12345,"etag":"\"opaque-revision\"","canRead":true,"canUpdate":true,"maxDocumentBytes":16777216}
 ```
 
-`etag` 필드에는 HTTP strong ETag의 큰따옴표를 포함한다. 값을 분해·재인코딩하지 않고
+`etag` 필드에는 HTTP strong ETag의 큰따옴표를 포함한다. P3에서 발견한 NC Local의
+동일 초·동일 크기 쓰기 ETag 재사용에 대응해, 잠금 안에서 읽은 바이트의 SHA-256과
+NC ETag를 합성한 앱 revision을 사용한다. NC의 원래 ETag와는 다른 불투명 토큰이다.
+내용이 같은 재저장의 토큰은 동일할 수 있다. 값을 분해·재인코딩하지 않고
 `If-Match`에 그대로 전달한다. 단일 strong ETag만 허용하며 `*`, weak ETag, 목록은 412다.
 `canUpdate`는 NC 권한에 더해 보호 문서 및 서버 암호화 제한을 반영한 UI 힌트다.
 매 저장 시 서버가 권한·형식을 다시 평가한다. 여러 가시 경로가 같은 ID를 반환하면 404로 거절한다.

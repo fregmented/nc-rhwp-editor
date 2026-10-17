@@ -17,7 +17,9 @@
     "test:p1": "node tests/e2e/p1.mjs"
   },
   "dependencies": {
+    "@nextcloud/axios": "2.6.0",
     "@nextcloud/files": "4.0.0",
+    "@nextcloud/router": "3.2.0",
     "@rhwp/editor": "file:.upstream/build-source/npm/editor"
   },
   "devDependencies": {

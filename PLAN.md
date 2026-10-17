@@ -3,7 +3,7 @@
 > 문서 버전: 0.1 / 2026-10-17  
 > 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
 > 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  
-> 상태: **P0·P1·P2 구현 및 로컬 Docker 검증 완료 / P3 편집기·파일 API 연결 대기**
+> 상태: **P0·P1·P2·P3 구현 및 로컬 Docker 검증 완료 / P4 Files 액션·UX 대기**
 > 실행 규칙: [AGENT.md](./AGENT.md)
 
 ## 1. 목적과 성공 정의
@@ -113,24 +113,38 @@ Chromium·Firefox × 루트·하위 경로에서 세션/CSRF/ACL·HWP/HWPX 실�
 NC versions 기록도 확인했다. 원본 `test_samples/public/`은 변경하지 않았다.
 외부 shared 잠금 중첩 대신 NC pre-write 공개 이벤트 내 재검증을 사용한다.
 분산 NC/Redis/S3·물리 스토리지 장애·강제 종료 및 복잡한 문서 무손실은 P5/P6 미검증이다.
-다음 작업은 P3이며 NC 저장 UI 연결은 아직 제공하지 않는다.
+후속 P3에서 NC 저장 UI를 연결했다. 아래 P3 결과를 참조한다.
 
 ### P3 — RHWP↔NC 열기·저장 통합 (MVP 핵심)
 
 **목표**: RHWP Editor와 NC FileController를 한 사용자 흐름으로 연결한다.
 
-- [ ] P3-01 `nextcloud-file-client.ts`: `@nextcloud/axios`, `generateUrl`, 바이너리/ETag 처리.
-- [ ] P3-02 `rhwp-adapter.ts`: `createEditor`, `loadFile`, format별 export, `notifySaved`, destroy.
-- [ ] P3-03 저장 대상 형식은 서버 메타데이터 기준으로 선택(HWP→HWP, HWPX→HWPX).
-- [ ] P3-04 사용자용 명시적 `Nextcloud에 저장` 버튼 + 진행·완료·에러 UI.
-- [ ] P3-05 읽기전용 UI/저장 금지, 버튼 중복 클릭, 네트워크 실패/세션 만료 대응.
-- [ ] P3-06 `If-Match` 충돌 시 원본 유지 + 재열기·복사 저장 대안 표시.
-- [ ] P3-07 PUT 성공 응답 및 새 ETag 확인 **이후에만** `notifySaved()`.
-- [ ] P3-08 열기·편집·저장·재열기 시나리오를 HWP/HWPX 각 1개 이상에서 E2E 실행.
-- [ ] P3-09 RHWP draft/dirty 상태 유지 조건과 창 종료 경고 검증.
+- [x] P3-01 `nextcloud-file-client.ts`: `@nextcloud/axios`, `generateUrl`, 바이너리/ETag 처리.
+- [x] P3-02 `rhwp-adapter.ts`: `createEditor`, `loadFile`, format별 export, `notifySaved`, destroy.
+- [x] P3-03 저장 대상 형식은 서버 메타데이터 기준으로 선택(HWP→HWP, HWPX→HWPX).
+- [x] P3-04 사용자용 명시적 `Nextcloud에 저장` 버튼 + 진행·완료·에러 UI.
+- [x] P3-05 읽기전용 UI/저장 금지, 버튼 중복 클릭, 네트워크 실패/세션 만료 대응.
+- [x] P3-06 `If-Match` 충돌 시 원본 유지 + 재열기·복사 저장 대안 표시.
+- [x] P3-07 PUT 성공 응답 및 새 ETag 확인 **이후에만** `notifySaved()`.
+- [x] P3-08 열기·편집·저장·재열기 시나리오를 HWP/HWPX 각 1개 이상에서 E2E 실행.
+- [x] P3-09 RHWP draft/dirty 상태 유지 조건과 창 종료 경고 검증.
 
 **산출물**: 실제로 동작하는 HWP/HWPX 수동 저장 편집기.  
 **Exit Gate**: NC 로그인 사용자가 파일을 수정해 원본에 저장하고 다시 열어 변경 내용 확인. 실패/충돌 시 NC 원본 무변경 및 draft 유지 확인.
+
+**2026-10-17 실행 결과: PASS.** [P3 보고서](docs/P3-report.md),
+[재현 스크립트](tools/run-p3.ps1). Docker의 Chromium·Firefox × 루트·`/nextcloud` ×
+HWP·HWPX 8개 조합에서 실제 키보드 편집·원본 형식 저장·재열기/재export를 확인했다.
+저장 중 입력·중복 PUT 차단, 성공 이후에만 dirty/draft 정리, 실제 stale 충돌,
+통신 차단·401·500·잘못된 성공 응답·세션 만료에서 원본/초안 보존, 사본 다운로드와
+새로고침 경고 취소, 읽기전용·타인 파일 차단을 통과했다. 외부 요청·CSP 오류·Studio 실패 자산은 0건이다.
+NC Local의 동일 시각·크기 쓰기 ETag 재사용을 재현해 내용 SHA-256을 포함한 앱 revision으로 보강했다.
+NC base 레이아웃을 사용해 세션 만료 시 편집 화면이 자동으로 닫히지 않도록 했다.
+서버 토큰 변경 후 P2 전체 PHP/API/versions/이동·삭제·공유 회수 회귀 시험도 재통과했다.
+일반 dirty/종료 경고와 idle draft는 Studio가 담당한다. 즉시 백업·파일 ID별 복구 UX,
+복잡한 문서 무손실/저장 차단, Ctrl+S 호스트 연결, S3/분산 NC는 P5/P6 미검증이다.
+읽기전용은 원본 저장을 차단하며 SDK 제약으로 로컬 편집·사본 다운로드는 가능하다.
+다음 작업은 P4 Files 액션·UX다.
 
 ### P4 — Files 앱 파일 액션 및 화면 UX
 

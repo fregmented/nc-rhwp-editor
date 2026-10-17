@@ -1,8 +1,8 @@
 # Nextcloud RHWP
 
-Nextcloud 35용 HWP/HWPX 편집 앱이다. **P2 파일 API**까지 구현했다. 로그인 사용자는
-P1 PoC에서 로컬 문서 사본을 열고 편집·내보내기할 수 있고, 파일 API는 세션·CSRF·권한·
-ETag·잠금을 검사해 Nextcloud 파일을 읽고 저장한다. 편집 UI와 API 연결은 P3, Files 액션은 P4 범위다.
+Nextcloud 35용 HWP/HWPX 편집 앱이다. **P3 수동 저장 편집기**를 구현했다. 로그인 사용자는
+`/apps/rhwp/editor/{fileId}`에서 Nextcloud 문서를 열고 편집한 뒤 원본 형식으로 저장한다.
+파일 API는 세션·CSRF·권한·ETag·잠금을 검사한다. Files 목록의 열기 액션은 P4 범위다.
 구현 계약은 [AGENT.md](AGENT.md), 단계는 [PLAN.md](PLAN.md)를 따른다.
 
 ## 고정 환경
@@ -100,7 +100,7 @@ CI 구성은 [.github/workflows/p0.yml](.github/workflows/p0.yml)에 있다.
 `GET /apps/rhwp/api/files/{fileId}/meta`, `GET .../content`, `PUT .../content`를 제공한다.
 세 경로 모두 기존 로그인 세션과 Nextcloud CSRF 검증을 사용한다. PUT은
 `application/octet-stream` 바이트와 GET 응답의 **따옴표 포함 ETag 그대로**를 `If-Match`로 보낸다.
-프런트 연결에서는 `@nextcloud/axios`와 `generateUrl()`을 사용한다(P3).
+프런트 연결에서는 `@nextcloud/axios`와 `generateUrl()`을 사용한다.
 
 깨끗한 환경의 재현은 `./tools/run-p2.ps1`, 이미 P1을 설치한 Docker 시험환경에서는
 `./tools/run-p2.ps1 -SkipP1`이다. 원본 입력은 `test_samples/public/`에서 읽고,
@@ -119,6 +119,37 @@ Nextcloud 데이터와 같은 접근 통제·백업·보존 정책을 적용한�
 상세 계약과 제약은 [API 계약](docs/api-contracts.md), 실행 증거와 위협 모델은
 [P2 보고서](docs/P2-report.md)에 있다. 컨테이너 형식 검사는 무손실 저장 판정이 아니다.
 
+## P3 Nextcloud 문서 편집·수동 저장
+
+기존 P1 환경에서 `./tools/run-p3.ps1 -SkipP1`, 깨끗한 환경에서는
+`./tools/run-p3.ps1`로 실행한다. Docker에서 의존성 설치·타입 검사·SDK 계약·편집기 번들,
+PHP 문법·앱 설치와 브라우저 E2E를 수행한다. P2 시험용 `rhwp-p2` 사본을 초기화해 재사용한다.
+루트와 하위 경로의 fileId 목록은 로컬 `artifacts/p3-state.json`에 남긴다.
+
+로그인한 뒤 `/index.php/apps/rhwp/editor/{fileId}`를 연다(하위 경로는 앞에 `/nextcloud`).
+`Nextcloud에 저장` 버튼은 서버 메타데이터가 수정 가능할 때만 활성화된다.
+저장 형식은 서버의 `format`을 따르고, 원본 ETag를 `If-Match`로 보낸다.
+응답 본문과 헤더의 새 ETag를 확인한 뒤에만 RHWP에 저장 완료를 알린다.
+저장 중에는 iframe 입력과 중복 요청을 막는다. Ctrl+S 연결은 P5에서 구현한다.
+동일 시각·크기의 수정도 구분하기 위해 서버 토큰에 내용 SHA-256을 포함한다.
+P2에서 열어둔 이전 토큰의 편집기는 업데이트 후 최신 원본을 다시 열어야 한다.
+NC base 레이아웃을 사용해 세션 만료 시 자동 로그인 이동으로 편집 화면이 닫히지 않게 한다.
+
+충돌·오류가 나면 현재 창을 유지한다. `편집 사본 다운로드`로 변경 내용을 확보한 뒤,
+`최신 원본을 새 창에서 열기`로 비교한다. 사본 다운로드는 원본 저장 완료 처리를 하지 않는다.
+응답 유실 시 서버 반영 여부를 알 수 없으므로 최신 원본을 확인한다. 이전 ETag로 재시도하면
+이미 반영된 저장을 덮어쓰지 않고 충돌 처리된다. 서버 저장 후 편집기 통지만 실패한 경우도 구분해 표시한다.
+
+열람 전용은 호스트의 원본 저장을 금지한다. 현재 SDK에는 엔진 자체 read-only 설정이 없어
+로컬 편집·사본 다운로드는 가능하다. 서버는 실제 권한을 다시 검사한다.
+일반 키 입력의 정확한 dirty와 종료 경고는 Studio가 담당한다. 호스트는 저장 중·실패·사본 다운로드
+이후 보수적인 종료 경고를 추가한다. 복구 draft는 Studio의 기본 idle 백업(통상 10초 이후)에
+의존하며, 모든 키 입력의 즉시 디스크 보존이나 NC 파일 ID별 자동 복구를 보장하지 않는다.
+
+복잡한 문서의 손실 보고·왕복 검증·저장 차단 정책은 P5에서 보강한다. 현재 화면에는 시험 단계와
+원본 손실 가능성을 표시한다. 중요한 문서는 Nextcloud에서 사본을 만든 뒤 사용한다.
+검증 범위와 증거는 [P3 보고서](docs/P3-report.md)를 참조한다.
+
 ## 시험 범위와 한계
 
 - SDK 계약: 실제 고정 소스의 upstream 테스트 + export 계약 검사. Studio 브라우저 E2E와 구분한다.
@@ -128,6 +159,9 @@ Nextcloud 데이터와 같은 접근 통제·백업·보존 정책을 적용한�
 - 브라우저 RPC/CSP/폰트/WASM: P1에서 Chromium·Firefox 및 루트·하위 경로 조합을 검증한다.
 - P2: 실제 세션/CSRF/ACL, 루트·하위 경로 × Chromium·Firefox, 충돌·경쟁 저장,
   별도 프로세스 외부 쓰기 차단, 저장 후 실패 주입·원본 복원·복구본, versions 기록을 검증한다.
+- P3: 8개 포맷/브라우저/경로 조합의 실제 편집·원본 저장·재열기, 입력/중복 저장 차단,
+  충돌·네트워크·세션 만료·잘못된 성공 응답에서 원본/draft 보존과 종료 경고를 검증했다.
+  동일 native ETag의 다른 바이트를 구분하는 서버 revision 회귀 검사도 통과했다.
 - 복잡한 문서 무손실 왕복, 공유 DB/Redis를 사용하는 다중 NC 노드, 강제 종료 복구, S3는 아직 미검증이다.
 
 실행 결과는 [P0 검증 보고서](docs/P0-report.md)에 기록한다. 미실행은 통과로 간주하지 않는다.

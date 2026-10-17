@@ -1,0 +1,93 @@
+import { FileApiError, NextcloudFileClient, type FileMeta } from './api/nextcloud-file-client.js'
+import { RhwpAdapter } from './adapters/rhwp-adapter.js'
+
+const root = document.querySelector<HTMLElement>('#rhwp-host')!
+const save = document.querySelector<HTMLButtonElement>('#save')!
+const copy = document.querySelector<HTMLButtonElement>('#copy')!
+const status = document.querySelector<HTMLElement>('#save-status')!
+document.querySelector<HTMLAnchorElement>('#reopen')!.href = location.href
+let adapter: RhwpAdapter | undefined
+let meta: FileMeta | undefined
+let busy = false
+// 일반 dirty 이벤트는 SDK에 없다. 사용자의 정확한 종료 경고는 Studio가 담당한다.
+let uncertain = false
+const client = new NextcloudFileClient(Number(root.dataset.fileId))
+
+function controls(): void {
+  save.disabled = busy || !meta?.canUpdate
+  copy.disabled = busy || !meta
+  root.setAttribute('aria-busy', String(busy))
+}
+
+function message(error: unknown): string {
+  if (!(error instanceof FileApiError)) return '편집기 작업에 실패했습니다.'
+  if (error.status === 401 || error.status === 403 || (error.status === 412 && error.code !== 'revision_conflict' && error.code !== 'open_conflict')) {
+    return '로그인 세션 또는 권한을 확인하세요. 별도 창에서 다시 로그인한 뒤 재시도할 수 있습니다.'
+  }
+  if (error.status === 412) return '원본이 변경되어 충돌했습니다. 편집 사본을 다운로드하고 최신 원본을 새 창에서 여세요.'
+  if (error.status === 423) return '파일이 잠겨 있습니다. 잠시 후 다시 저장하세요.'
+  if (error.status === 404) return '파일이 삭제되었거나 접근 권한이 회수되었습니다.'
+  if (error.status === 413) return '문서 크기 제한을 초과했습니다.'
+  if (error.status === 507) return 'Nextcloud 저장 공간이 부족합니다.'
+  if (error.code === 'invalid_save_response') return '저장 응답을 확인할 수 없습니다. 최신 원본을 별도 창에서 확인하세요.'
+  return '통신 또는 서버 오류입니다. 저장 결과를 확인할 수 없으므로 최신 원본을 별도 창에서 확인하세요.'
+}
+
+async function operation(upload: boolean): Promise<void> {
+  if (busy || !adapter || !meta || (upload && !meta.canUpdate)) return
+  busy = true
+  uncertain = true
+  controls()
+  adapter.setBusy(true)
+  status.focus({ preventScroll: true })
+  let persisted = false
+  try {
+    status.textContent = upload ? 'Nextcloud에 저장 중…' : '편집 사본 준비 중…'
+    const bytes = await adapter.export(meta.format)
+    if (upload) {
+      meta = await client.save(bytes, meta)
+      persisted = true
+      await adapter.notifyPersisted(meta.name)
+      uncertain = false
+      status.textContent = 'Nextcloud에 저장했습니다.'
+    } else {
+      const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/octet-stream' }))
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = meta.name.replace(/\.(hwp|hwpx)$/i, '-edited.$1')
+      anchor.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      status.textContent = '편집 사본 다운로드를 요청했습니다. Nextcloud 저장은 완료되지 않았습니다.'
+    }
+  } catch (error) {
+    status.textContent = persisted
+      ? 'Nextcloud에는 저장되었지만 편집기의 저장 완료 처리가 실패했습니다. 창을 유지하고 최신 원본을 확인하세요.'
+      : `${message(error)} 편집 내용을 유지합니다.`
+  } finally {
+    busy = false
+    adapter.setBusy(false)
+    controls()
+  }
+}
+
+save.addEventListener('click', () => { void operation(true) })
+copy.addEventListener('click', () => { void operation(false) })
+window.addEventListener('beforeunload', event => {
+  // 업로드/응답 불명 상태는 Studio dirty 상태와 무관하게 보호한다.
+  if (busy || uncertain) { event.preventDefault(); event.returnValue = '' }
+})
+window.addEventListener('pagehide', event => { if (!event.persisted) adapter?.dispose() })
+
+async function start(): Promise<void> {
+  // 로딩 실패 시 빈 편집기를 노출하지 않는다.
+  const opened = await client.open()
+  adapter = await RhwpAdapter.mount(document.querySelector<HTMLElement>('#rhwp-editor')!, root.dataset.studioUrl!)
+  await adapter.open(opened.content, opened.meta.name)
+  meta = opened.meta
+  document.querySelector<HTMLElement>('#document-name')!.textContent = meta.name
+  status.textContent = meta.canUpdate
+    ? '문서를 열었습니다. 편집 후 Nextcloud에 저장하세요.'
+    : '열람 전용: 원본 저장 권한이 없습니다. 편집 사본 다운로드만 가능합니다.'
+  controls()
+}
+void start().catch(error => { status.textContent = `열기 실패: ${message(error)}` })
