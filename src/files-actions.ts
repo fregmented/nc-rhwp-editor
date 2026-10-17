@@ -53,7 +53,7 @@ const action = {
     const node = nodes[0]
     opened.set(node.id!, node)
     // 사용자 클릭의 동기 구간에서 실행해 팝업 차단을 줄인다.
-    window.open(generateUrl('/apps/rhwp/editor/{fileId}', { fileId: node.id! }), '_blank', 'noopener,noreferrer')
+    window.open(generateUrl('/apps/nc-rhwp-editor/editor/{fileId}', { fileId: node.id! }), '_blank', 'noopener,noreferrer')
     return null // noopener는 성공 시에도 null을 반환하므로 성공 여부를 추측하지 않는다.
   },
   order: 25,

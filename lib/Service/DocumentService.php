@@ -47,7 +47,7 @@ final class DocumentService {
     }
 
     public function limit(): int {
-        $value = $this->config->getAppValue('rhwp', 'max_document_bytes', '16777216');
+        $value = $this->config->getAppValue('nc-rhwp-editor', 'max_document_bytes', '16777216');
         if (!ctype_digit($value) || (int)$value < 512 || (int)$value > 67108864) {
             throw new ApiException(503, 'invalid_size_configuration', '관리자가 문서 크기 제한을 확인해야 합니다.');
         }
@@ -104,6 +104,7 @@ final class DocumentService {
     private function metadata(File $file, bool $safe, string $contentHash): array {
         return ['fileId' => $file->getId(), 'name' => $file->getName(), 'format' => $this->format($file),
             'size' => $file->getSize(), 'etag' => $this->etag($file, $contentHash), 'canRead' => true,
+            'canSaveAs' => $file->getParent()->isCreatable() && !$file->isEncrypted() && $safe,
             'canUpdate' => $file->isUpdateable() && !$file->isEncrypted() && $safe, 'maxDocumentBytes' => $this->limit()];
     }
 
@@ -156,7 +157,7 @@ final class DocumentService {
                                 throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.');
                             }
                             if ($fresh->isEncrypted() || !$this->valid($original, $fresh) || !$this->valid($staged, $fresh)) {
-                                throw new ApiException(422, 'protected_document', '보호된 문서는 원본 저장을 지원하지 않습니다.');
+                                throw new ApiException(422, 'protected_document', '보호 문서 또는 보존 미검증 문서 속성은 원본 저장을 지원하지 않습니다.');
                             }
                             try { $recovery = $this->appData->getFolder('recovery'); }
                             catch (NotFoundException) {
@@ -195,10 +196,15 @@ final class DocumentService {
                         $result = $this->metadata($node, true, $expectedHash);
                     } finally { fclose($check); }
                 };
+                $fresh = $this->file($id, true);
                 $this->events->addListener(BeforeNodeWrittenEvent::class, $listener);
                 $this->events->addListener(NodeWrittenEvent::class, $postListener);
+                $userPath = $this->root->getUserFolder($this->session->getUser()->getUID())->getPath();
+                $removeGuard = WriteGuard::install([$fresh->getPath(), substr($fresh->getPath(), strlen($userPath))],
+                    static function () use (&$guarded): void {
+                        if (!$guarded) { throw new ApiException(503, 'write_guard_unavailable', '저장 검증 이벤트를 확인할 수 없어 쓰기를 중단했습니다.'); }
+                    });
                 try {
-                    $fresh = $this->file($id, true);
                     try {
                         rewind($staged);
                         // 검증한 공개 이벤트가 발생하는 NC 35 Node API 경로를 그대로 사용한다.
@@ -208,7 +214,7 @@ final class DocumentService {
                         if (!$guarded) { throw $e; }
                         // exclusive 승격 거절은 실제 쓰기 전 실패다. 경쟁 독자를 덮어쓰며 복원하지 않는다.
                         if ($e instanceof \OCP\Lock\LockedException) {
-                            $this->logger->warning('RHWP 잠금 경쟁: 복구본 {recoveryId}', ['app' => 'rhwp', 'recoveryId' => $recoveryId]);
+                            $this->logger->warning('RHWP 잠금 경쟁: 복구본 {recoveryId}', ['app' => 'nc-rhwp-editor', 'recoveryId' => $recoveryId]);
                             throw $e;
                         }
                         $writing = false;
@@ -240,22 +246,86 @@ final class DocumentService {
                                 } finally { if (is_resource($restore)) { fclose($restore); } }
                             }
                         } catch (\Throwable $restoreError) {
-                            $this->logger->error('RHWP 복원 실패 {type}', ['app' => 'rhwp', 'type' => get_class($restoreError)]);
+                            $this->logger->error('RHWP 복원 실패 {type}', ['app' => 'nc-rhwp-editor', 'type' => get_class($restoreError)]);
                         }
-                        $this->logger->error('RHWP 저장 실패 {type}: 관리자 복구본 {recoveryId}', ['app' => 'rhwp', 'type' => get_class($e), 'recoveryId' => $recoveryId]);
+                        $this->logger->error('RHWP 저장 실패 {type}: 관리자 복구본 {recoveryId}', ['app' => 'nc-rhwp-editor', 'type' => get_class($e), 'recoveryId' => $recoveryId]);
                         throw new ApiException($e instanceof \OCP\Files\NotEnoughSpaceException ? 507 : 500,
                             $restored ? 'save_failed_original_restored' : 'save_failed_recovery_retained',
                             $restored ? '저장에 실패하여 원본 바이트를 복원했습니다. 다시 열어 주세요.' : '저장과 원본 복원에 실패했습니다. 관리자가 복구본을 확인해야 합니다.');
                     }
                     try { $backup->delete(); }
-                    catch (\Throwable) { $this->logger->warning('RHWP 복구본 정리 필요 {recoveryId}', ['app' => 'rhwp', 'recoveryId' => $recoveryId]); }
+                    catch (\Throwable) { $this->logger->warning('RHWP 복구본 정리 필요 {recoveryId}', ['app' => 'nc-rhwp-editor', 'recoveryId' => $recoveryId]); }
                     return $result;
                 } finally {
+                    $removeGuard();
                     $this->events->removeListener(BeforeNodeWrittenEvent::class, $listener);
                     $this->events->removeListener(NodeWrittenEvent::class, $postListener);
                     if ($postHeld !== null) { $postHeld->unlock(ILockingProvider::LOCK_SHARED); }
                 }
             } finally { $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE); }
         } finally { if (is_resource($staged)) { fclose($staged); } }
+    }
+
+    /** 같은 폴더의 새 이름만 허용하며 기존 대상은 절대 덮어쓰지 않는다. */
+    public function saveAs(int $id, string $name, string $condition, $input): array {
+        if ($condition !== '*') { throw new ApiException(428, 'if_none_match_required', '새 파일 생성 조건이 필요합니다.'); }
+        $source = $this->file($id);
+        $format = $this->format($source);
+        if (trim($name) !== $name || $name === '' || strlen($name) > 240
+            || preg_match('~[\\\\/:*?"<>|\x00-\x1f\x7f]~u', $name) !== 0
+            || in_array($name, ['.', '..'], true) || str_ends_with($name, '.')
+            || strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== $format) {
+            throw new ApiException(422, 'invalid_copy_name', '원본과 같은 확장자의 유효한 새 파일 이름을 입력하세요.');
+        }
+        if (!$this->config->getSystemValueBool('filelocking.enabled', true)) { throw new ApiException(503, 'locking_required', 'Nextcloud 파일 잠금이 필요합니다.'); }
+        $staged = $this->stage($input);
+        $parent = $source->getParent();
+        $path = $parent->getPath() . '/' . $name;
+        $userPath = $this->root->getUserFolder($this->session->getUser()->getUID())->getPath();
+        $guarded = false;
+        $listener = function (BeforeNodeWrittenEvent $event) use ($id, $path, $name, $staged, &$guarded): void {
+            if ($event->getNode()->getPath() !== $path) { return; }
+            $source = $this->file($id);
+            $parent = $source->getParent();
+            if ($parent->getPath() . '/' . $name !== $path || !$parent->isCreatable()) {
+                throw new ApiException(403, 'copy_not_allowed', '이 폴더에 새 파일을 만들 권한이 없습니다.');
+            }
+            if ($parent->nodeExists($name)) { throw new ApiException(409, 'copy_exists', '같은 이름의 파일이 있습니다. 다른 이름을 입력하세요.'); }
+            $original = $this->snapshot($source);
+            try {
+                if ($source->isEncrypted() || !$this->valid($original, $source) || !$this->valid($staged, $source)) {
+                    throw new ApiException(422, 'protected_document', '보호 또는 보존 미검증 문서는 사본 저장을 지원하지 않습니다.');
+                }
+            } finally { fclose($original); }
+            $guarded = true;
+        };
+        $key = 'rhwp:create:' . $parent->getId() . ':' . hash('sha256', mb_strtolower($name));
+        try { $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE); }
+        catch (\Throwable $e) { fclose($staged); throw $e; }
+        $this->events->addListener(BeforeNodeWrittenEvent::class, $listener);
+        $removeGuard = WriteGuard::install([$path, substr($path, strlen($userPath))], static function () use (&$guarded): void {
+            if (!$guarded) { throw new ApiException(503, 'write_guard_unavailable', '사본 생성 검증을 확인할 수 없어 쓰기를 중단했습니다.'); }
+        });
+        try {
+            // 이 사전검사는 UX용이다. 실제 원자적 충돌 검사는 core target 잠금 안의 listener가 수행한다.
+            if (!$parent->isCreatable()) { throw new ApiException(403, 'copy_not_allowed', '이 폴더에 새 파일을 만들 권한이 없습니다.'); }
+            if ($parent->nodeExists($name)) { throw new ApiException(409, 'copy_exists', '같은 이름의 파일이 있습니다.'); }
+            $expected = hash_file('sha256', stream_get_meta_data($staged)['uri']);
+            rewind($staged);
+            $created = $parent->newFile($name, $staged);
+            if (!$guarded) { throw new ApiException(503, 'write_guard_unavailable', '사본 생성 검증을 확인할 수 없습니다.'); }
+            [$meta, $content] = $this->read($created->getId(), true);
+            try {
+                if (hash_file('sha256', stream_get_meta_data($content)['uri']) !== $expected) {
+                    throw new ApiException(500, 'copy_verification_failed', '사본 바이트를 확인하지 못했습니다. 원본은 유지되며 생성한 이름의 파일을 확인하세요.');
+                }
+            } finally { fclose($content); }
+            return $meta;
+        } finally {
+            $removeGuard();
+            $this->events->removeListener(BeforeNodeWrittenEvent::class, $listener);
+            $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE);
+            if (is_resource($staged)) { fclose($staged); }
+        }
     }
 }

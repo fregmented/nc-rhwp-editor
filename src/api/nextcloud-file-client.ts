@@ -10,6 +10,7 @@ export interface FileMeta {
   etag: string
   canRead: boolean
   canUpdate: boolean
+  canSaveAs?: boolean
 }
 
 export class FileApiError extends Error {
@@ -23,7 +24,8 @@ function metadata(value: unknown, fileId: number): FileMeta {
   if (!meta || meta.fileId !== fileId || typeof meta.name !== 'string'
     || !['hwp', 'hwpx'].includes(meta.format ?? '') || typeof meta.size !== 'number'
     || typeof meta.etag !== 'string' || !/^"[^"\r\n]+"$/.test(meta.etag)
-    || meta.canRead !== true || typeof meta.canUpdate !== 'boolean') {
+    || meta.canRead !== true || typeof meta.canUpdate !== 'boolean'
+    || (meta.canSaveAs !== undefined && typeof meta.canSaveAs !== 'boolean')) {
     throw new FileApiError(0, 'invalid_response')
   }
   return meta as FileMeta
@@ -39,9 +41,24 @@ function apiError(error: unknown): never {
 
 export class NextcloudFileClient {
   private url(part: string): string {
-    return generateUrl('/apps/rhwp/api/files/{fileId}/{part}', { fileId: this.fileId, part })
+    return generateUrl('/apps/nc-rhwp-editor/api/files/{fileId}/{part}', { fileId: this.fileId, part })
   }
-  constructor(private readonly fileId: number) {}
+  constructor(private fileId: number) {}
+
+  useFile(fileId: number): void { this.fileId = fileId }
+
+  async saveAs(bytes: Uint8Array, name: string): Promise<FileMeta> {
+    try {
+      const response = await axios.put(this.url('copy'), bytes, {
+        params: { name }, headers: { 'Content-Type': 'application/octet-stream', 'If-None-Match': '*' },
+      })
+      const id = response.data?.fileId
+      if (response.status !== 201 || !Number.isSafeInteger(id) || id <= 0) throw new FileApiError(0, 'invalid_save_response')
+      const saved = metadata(response.data, id)
+      if (response.headers.etag !== saved.etag) throw new FileApiError(0, 'invalid_save_response')
+      return saved
+    } catch (error) { return apiError(error) }
+  }
 
   async open(): Promise<{ meta: FileMeta; content: ArrayBuffer }> {
     try {

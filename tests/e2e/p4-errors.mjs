@@ -17,7 +17,7 @@ try {
         await page.locator('button[type=submit]').click()
         await page.waitForURL(url => !url.pathname.includes('/login'))
         const id = state[install]['invalid.hwp']
-        await page.goto(`${base}/index.php/apps/rhwp/editor/${id}`)
+        await page.goto(`${base}/index.php/apps/nc-rhwp-editor/editor/${id}`)
         await expect(page.locator('#save-status')).toContainText('지원하지 않거나 손상된 문서')
         await expect(page.locator('#save-status')).toHaveAttribute('role','alert')
         assert.equal(await page.evaluate(() => document.activeElement.id),'save-status')
@@ -25,7 +25,7 @@ try {
         await expect(page.locator('#copy')).toBeDisabled()
         await expect(page.locator('#document-mode')).toHaveText('열기 불가')
         await page.screenshot({path:`artifacts/p4/${name}-${install}-error.png`})
-        await page.route(`**/apps/rhwp/api/files/${id}/meta`, route => route.fulfill({status:500,contentType:'application/json',body:'{"code":"internal_error"}'}))
+        await page.route(`**/apps/nc-rhwp-editor/api/files/${id}/meta`, route => route.fulfill({status:500,contentType:'application/json',body:'{"code":"internal_error"}'}))
         await page.reload()
         await expect(page.locator('#save-status')).toContainText('통신 또는 서버 오류로 문서를 열지 못했습니다')
         await expect(page.locator('#save-status')).not.toContainText('저장 결과')

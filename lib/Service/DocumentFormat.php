@@ -36,13 +36,24 @@ final class DocumentFormat {
                 if ($total > 128 * 1024 * 1024 || ($entry['encryption_method'] ?? 0) !== 0) { $this->invalid(); }
             }
             if ($zip->getFromName('mimetype', 128) !== 'application/hwp+zip') { $this->invalid(); }
-            foreach (['version.xml', 'Contents/header.xml', 'Contents/section0.xml'] as $name) {
+            foreach (['version.xml', 'Contents/header.xml', 'Contents/section0.xml', 'Contents/content.hpf'] as $name) {
                 $stat = $zip->statName($name);
                 if ($stat === false || $stat['size'] > 8 * 1024 * 1024) { $this->invalid(); }
                 $xml = $zip->getFromName($name);
                 if ($xml === false || stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) { $this->invalid(); }
                 $doc = new \DOMDocument();
                 if (!@$doc->loadXML($xml, LIBXML_NONET)) { $this->invalid(); }
+                if ($name === 'Contents/content.hpf') {
+                    // 현재 엔진이 보존을 입증하지 못한 사용자 문서 속성은 원본 저장 금지.
+                    $xpath = new \DOMXPath($doc);
+                    foreach ($xpath->query('//*[local-name()="metadata"]/*') as $property) {
+                        $value = trim($property->textContent);
+                        if ($value === '') { continue; }
+                        $key = $property->getAttribute('name');
+                        if ($property->localName === 'language' || ($key === 'creator' && $value === 'rhwp')) { continue; }
+                        $protected = true;
+                    }
+                }
             }
             return !$protected;
         } finally { $zip->close(); }

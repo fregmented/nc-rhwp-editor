@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { studioSafety } from './studio-safety.mjs'
 
 const root = resolve('.upstream/build-source/rhwp-studio')
 export default {
@@ -22,6 +23,7 @@ export default {
       return html.replace(/(src|href)="\//g, '$1="./')
     } },
     transform(code, id) {
+      if (id.endsWith('/src/main.ts')) return studioSafety(code)
       if (!id.endsWith('/src/core/font-loader.ts')) return
       const original = 'const FONT_LIST: readonly FontEntry[] = FONT_RULE_WEBFONT_ENTRIES;'
       if (!code.includes(original)) throw new Error('RHWP font-loader 계약 변경')

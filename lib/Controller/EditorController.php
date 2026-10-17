@@ -14,17 +14,17 @@ use OCP\Util;
 
 final class EditorController extends Controller {
     public function __construct(IRequest $request, private IURLGenerator $urls) {
-        parent::__construct('rhwp', $request);
+        parent::__construct('nc-rhwp-editor', $request);
     }
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
     public function index(int $fileId): TemplateResponse {
-        Util::addStyle('rhwp', 'editor');
-        $response = new TemplateResponse('rhwp', 'editor', [
+        Util::addStyle('nc-rhwp-editor', 'editor');
+        $response = new TemplateResponse('nc-rhwp-editor', 'editor', [
             'fileId' => $fileId,
-            'studioUrl' => $this->urls->linkToRoute('rhwp.studio.index'),
-            'hostScript' => $this->urls->linkTo('rhwp', 'js/editor.js'),
+            'studioUrl' => $this->urls->linkToRoute('nc-rhwp-editor.studio.index'),
+            'hostScript' => $this->urls->linkTo('nc-rhwp-editor', 'js/editor.js'),
         ], TemplateResponse::RENDER_AS_BASE);
         $policy = new ContentSecurityPolicy();
         $policy->addAllowedFrameDomain("'self'");

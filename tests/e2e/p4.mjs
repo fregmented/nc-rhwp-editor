@@ -75,7 +75,7 @@ try {
           })
           context.on('request', request => { if (new URL(request.url()).origin !== new URL(base).origin) external.push(request.url()) })
           context.on('response', response => {
-            if (response.url().includes('/apps/rhwp/js/') && response.status() >= 400) failedAssets.push(response.url())
+            if (response.url().includes('/apps/nc-rhwp-editor/js/') && response.status() >= 400) failedAssets.push(response.url())
           })
           const page = await context.newPage()
           await page.goto(`${base}/login`)
@@ -116,7 +116,7 @@ try {
           const beforeTime = await cell.getAttribute('title')
           const filesOrigin = await a.page.evaluate(() => performance.timeOrigin)
           const editor = await launch(a.page, a.context, name)
-          assert.ok(editor.url().includes(`/apps/rhwp/editor/${ids[name]}`))
+          assert.ok(editor.url().includes(`/apps/nc-rhwp-editor/editor/${ids[name]}`))
           await expect(editor.locator('#document-mode')).toHaveText('편집')
           const marker = `P4_${browserName}_${install}_${format}_`
           await edit(editor, marker)
@@ -132,7 +132,7 @@ try {
           await expect(cell).not.toHaveAttribute('title', beforeTime)
           assert.equal(await a.page.evaluate(() => performance.timeOrigin), filesOrigin, '목록 전체 reload 없이 행 갱신')
           const token = await editor.locator('head').getAttribute('data-requesttoken')
-          const saved = await a.context.request.get(`${base}/index.php/apps/rhwp/api/files/${ids[name]}/content`, { headers: {requesttoken:token} })
+          const saved = await a.context.request.get(`${base}/index.php/apps/nc-rhwp-editor/api/files/${ids[name]}/content`, { headers: {requesttoken:token} })
           assert.equal(saved.status(),200)
           const doc = new HwpDocument(await saved.body())
           try { assert.ok(doc.getTextFileUnicode().includes(marker)) } finally { doc.free() }

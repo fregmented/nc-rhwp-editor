@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 
 final class FileController extends Controller {
     public function __construct(IRequest $request, private DocumentService $documents, private LoggerInterface $logger) {
-        parent::__construct('rhwp', $request);
+        parent::__construct('nc-rhwp-editor', $request);
     }
 
     #[NoAdminRequired]
@@ -53,8 +53,24 @@ final class FileController extends Controller {
         });
     }
 
-    private function json(array $meta): JSONResponse {
-        return new JSONResponse($meta, 200, ['ETag' => $meta['etag']]);
+    #[NoAdminRequired]
+    public function copy(int $fileId, string $name): Response {
+        return $this->respond(function () use ($fileId, $name): Response {
+            if (strtolower(trim(explode(';', $this->request->getHeader('Content-Type'))[0])) !== 'application/octet-stream') {
+                throw new ApiException(415, 'unsupported_content_type', 'application/octet-stream 형식이 필요합니다.');
+            }
+            $length = $this->request->getHeader('Content-Length');
+            if ($length !== '' && (!ctype_digit($length) || (float)$length > $this->documents->limit())) {
+                throw new ApiException(413, 'document_too_large', '서버 문서 크기 제한을 초과했습니다.');
+            }
+            $input = $this->request->put;
+            try { return $this->json($this->documents->saveAs($fileId, $name, $this->request->getHeader('If-None-Match'), $input), 201); }
+            finally { if (is_resource($input)) { fclose($input); } }
+        });
+    }
+
+    private function json(array $meta, int $status = 200): JSONResponse {
+        return new JSONResponse($meta, $status, ['ETag' => $meta['etag']]);
     }
 
     private function respond(callable $action): Response {
@@ -65,7 +81,7 @@ final class FileController extends Controller {
         catch (LockedException) { $response = new JSONResponse(['code' => 'file_locked', 'message' => '다른 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.'], 423); }
         catch (NotEnoughSpaceException) { $response = new JSONResponse(['code' => 'insufficient_storage', 'message' => '저장 공간이 부족합니다.'], 507); }
         catch (\Throwable $e) {
-            $this->logger->error('RHWP 파일 API 오류 {type}', ['app' => 'rhwp', 'type' => get_class($e)]);
+            $this->logger->error('RHWP 파일 API 오류 {type}', ['app' => 'nc-rhwp-editor', 'type' => get_class($e)]);
             $response = new JSONResponse(['code' => 'internal_error', 'message' => '파일 작업에 실패했습니다.'], 500);
         }
         $response->addHeader('Cache-Control', 'no-store');

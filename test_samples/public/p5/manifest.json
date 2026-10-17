@@ -1,0 +1,112 @@
+{
+  "source": "tools/p5-corpus.mjs + 공개 P0 합성 문서",
+  "license": "CC0-1.0 (생성 내용), MIT (RHWP 템플릿)",
+  "password": "p5-fixture (공개 합성 시험 전용)",
+  "cases": [
+    {
+      "name": "table",
+      "format": "hwp",
+      "preserved": false,
+      "blocked": true,
+      "sha256": "f41bb12b96061a7fceeb0fcc42b13ac39e2d134d57f1d65dcfcaea0240102c8b"
+    },
+    {
+      "name": "table",
+      "format": "hwpx",
+      "preserved": false,
+      "blocked": true,
+      "sha256": "51475c1c238e28321e850d9887eae4e8e0303317cde33d0b1495f0c465da4ff8"
+    },
+    {
+      "name": "equation",
+      "format": "hwp",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "24e8f3bdb830ef99bccdf94a0b50019701b9665694d4851580d883aa60b3f607"
+    },
+    {
+      "name": "equation",
+      "format": "hwpx",
+      "preserved": true,
+      "blocked": true,
+      "sha256": "7ec3f2b35741e358b984467822f2b3e68b57f0ea28228fbf588ce0228999ac79"
+    },
+    {
+      "name": "headerFooter",
+      "format": "hwp",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "2d2961bf677a80464430d2ba649c5b50d42cb7065622436bea68b15790f54fc1"
+    },
+    {
+      "name": "headerFooter",
+      "format": "hwpx",
+      "preserved": true,
+      "blocked": true,
+      "sha256": "bd6df7887c2379554a70a4cd019938a9a34a6561cec1a099f5c4958dfd46723c"
+    },
+    {
+      "name": "footnote",
+      "format": "hwp",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "77fca457b4a5b35c2f40493d94d8b8ad2ba4392899071f77de718cf9796f9a00"
+    },
+    {
+      "name": "footnote",
+      "format": "hwpx",
+      "preserved": true,
+      "blocked": true,
+      "sha256": "194bf57a4a8d67909e2a748a62f8e5ab036f6145457ed253ee38c3a1b768a355"
+    },
+    {
+      "name": "sections",
+      "format": "hwp",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "8613007846ae47ea5df530e48b4cb017a910c276c720d5d51a166deb144cb25c"
+    },
+    {
+      "name": "sections",
+      "format": "hwpx",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "461042d08898dba64853a60a37a075bef39c9040ebb906fe57c132e545131e19"
+    },
+    {
+      "name": "font",
+      "format": "hwp",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "7d839ea0816f0fff817751bded608a9477e07b0268a5ddb126438b02af4f49b0"
+    },
+    {
+      "name": "font",
+      "format": "hwpx",
+      "preserved": false,
+      "blocked": true,
+      "sha256": "9274b4fef22d2ad169d439bcbcb204ffdd32b8f62aeb7aa4d9e99bc75a0406e2"
+    },
+    {
+      "name": "image",
+      "format": "hwp",
+      "preserved": true,
+      "blocked": false,
+      "sha256": "d70a5b3a074c54fbd4f2374a51755a4408b56fa2c53c7b5ea26d0def137e81e5"
+    },
+    {
+      "name": "image",
+      "format": "hwpx",
+      "preserved": true,
+      "blocked": true,
+      "sha256": "b5be099f286de05f808e49663128108846c0158a2e01c8dfff2d0f6d94b20668"
+    }
+  ],
+  "extra": [
+    "multi-section.hwpx",
+    "metadata.hwpx",
+    "password.hwp",
+    "password.hwpx"
+  ],
+  "limitations": "한컴 외관 비교·복잡한 실문서 무손실 보증 아님. preserved는 개체별 정의 지표만 의미하며 blocked가 최종 저장 정책이다."
+}

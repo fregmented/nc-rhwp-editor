@@ -14,7 +14,7 @@ try {
       try {
         const context = await browser.newContext({ acceptDownloads: true, locale: 'ko-KR', ignoreHTTPSErrors: true })
         const page = await context.newPage()
-        const anonymous = await page.goto(`${base}/index.php/apps/rhwp/studio`)
+        const anonymous = await page.goto(`${base}/index.php/apps/nc-rhwp-editor/studio`)
         assert.ok(page.url().includes('/login'), `미인증 셸 차단: ${anonymous.status()}`)
         await page.goto(`${base}/login`)
         await page.locator('input[name="user"]').fill('p0-a')
@@ -35,7 +35,7 @@ try {
           window.__cspErrors = []
           document.addEventListener('securitypolicyviolation', event => window.__cspErrors.push({ directive: event.violatedDirective, blocked: event.blockedURI }))
         })
-        await page.goto(`${base}/index.php/apps/rhwp/poc`)
+        await page.goto(`${base}/index.php/apps/nc-rhwp-editor/poc`)
         try { await page.locator('#document:enabled').waitFor({ timeout: 90_000 }) }
         catch (error) {
           console.error(await page.locator('#status').textContent(), errors, failed)

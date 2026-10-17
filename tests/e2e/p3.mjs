@@ -48,9 +48,9 @@ try {
         await page.locator('button[type="submit"]').click()
         await page.waitForURL(url => !url.pathname.includes('/login'))
         const token = await page.locator('head').getAttribute('data-requesttoken')
-        const api = name => `${base}/index.php/apps/rhwp/api/files/${ids[name]}/content`
-        const apiPattern = name => `**/apps/rhwp/api/files/${ids[name]}/content`
-        const editorUrl = name => `${base}/index.php/apps/rhwp/editor/${ids[name]}`
+        const api = name => `${base}/index.php/apps/nc-rhwp-editor/api/files/${ids[name]}/content`
+        const apiPattern = name => `**/apps/nc-rhwp-editor/api/files/${ids[name]}/content`
+        const editorUrl = name => `${base}/index.php/apps/nc-rhwp-editor/editor/${ids[name]}`
         const external = [], errors = [], csp = []
         const studioFailures = []
         await context.addInitScript(() => document.addEventListener('securitypolicyviolation', event => {
@@ -61,7 +61,7 @@ try {
         page.on('console', msg => { if (msg.text().startsWith('P3_CSP:')) csp.push(msg.text()) })
         page.on('response', response => { if (response.url().includes('/js/studio/') && response.status() >= 400) studioFailures.push(response.status()) })
         page.on('response', async response => {
-          if (response.request().method() === 'PUT' && response.url().includes('/apps/rhwp/api/')) {
+          if (response.request().method() === 'PUT' && response.url().includes('/apps/nc-rhwp-editor/api/')) {
             const meta = await response.json().catch(() => ({}))
             console.log(`PUT ${response.status()} file=${meta.fileId ?? '-'} etag=${response.headers().etag ?? '-'} bodyEtag=${meta.etag ?? '-'}`)
           }

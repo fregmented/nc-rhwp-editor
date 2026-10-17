@@ -14,7 +14,7 @@ use OCP\IURLGenerator;
 
 final class StudioController extends Controller {
     public function __construct(IRequest $request, private IURLGenerator $urls) {
-        parent::__construct('rhwp', $request);
+        parent::__construct('nc-rhwp-editor', $request);
     }
 
     #[NoAdminRequired]
@@ -30,11 +30,11 @@ final class StudioController extends Controller {
     }
 
     private function shell(string $template): TemplateResponse {
-        $response = new TemplateResponse('rhwp', $template, [
-            'assetBase' => $this->urls->linkTo('rhwp', 'js/studio/'),
-            'hostScript' => $this->urls->linkTo('rhwp', 'js/poc.js'),
-            'hostStyle' => $this->urls->linkTo('rhwp', 'css/poc.css'),
-            'studioUrl' => $this->urls->linkToRoute('rhwp.studio.index'),
+        $response = new TemplateResponse('nc-rhwp-editor', $template, [
+            'assetBase' => $this->urls->linkTo('nc-rhwp-editor', 'js/studio/'),
+            'hostScript' => $this->urls->linkTo('nc-rhwp-editor', 'js/poc.js'),
+            'hostStyle' => $this->urls->linkTo('nc-rhwp-editor', 'css/poc.css'),
+            'studioUrl' => $this->urls->linkToRoute('nc-rhwp-editor.studio.index'),
         ], TemplateResponse::RENDER_AS_BLANK);
         $policy = new ContentSecurityPolicy();
         if ($template === 'studio') {

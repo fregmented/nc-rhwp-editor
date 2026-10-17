@@ -12,7 +12,7 @@ use OCP\Util;
 final class LoadFilesScripts implements IEventListener {
     public function handle(Event $event): void {
         if ($event instanceof LoadAdditionalScriptsEvent) {
-            Util::addInitScript('rhwp', 'files');
+            Util::addInitScript('nc-rhwp-editor', 'files');
         }
     }
 }

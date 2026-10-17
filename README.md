@@ -1,8 +1,9 @@
-# Nextcloud RHWP
+# nc-rhwp-editor
 
-Nextcloud 35용 HWP/HWPX 편집 앱이다. **P4 Files 액션과 수동 저장 편집기**를 구현했다.
+Nextcloud 35용 HWP/HWPX 편집 앱이다. **Files 액션·저장 안전성 검사·선택적 자동저장·다른 이름으로 저장**을 구현했다.
 Files 목록의 HWP/HWPX 작업 메뉴에서 `RHWP로 열기`를 선택하면 새 창에서 편집한 뒤
 원본 형식으로 저장한다. 파일 API는 세션·CSRF·권한·ETag·잠금을 검사한다.
+최종 앱 ID와 배포 폴더 이름은 `nc-rhwp-editor`다.
 구현 계약은 [AGENT.md](AGENT.md), 단계는 [PLAN.md](PLAN.md)를 따른다.
 
 ## 고정 환경
@@ -63,8 +64,8 @@ docker compose -f compose.yaml -f compose.p1.yaml exec -T -u www-data nextcloud 
 docker compose -f compose.yaml -f compose.p1.yaml exec -T -u www-data nextcloud-subdir sh /p0-tools/install-p1.sh
 ```
 
-기존 Nextcloud 계정으로 로그인한 뒤 [로컬 PoC](http://localhost:8080/index.php/apps/rhwp/poc)를 연다.
-하위 경로 인스턴스는 [하위 경로 PoC](http://localhost:8081/nextcloud/index.php/apps/rhwp/poc)다.
+기존 Nextcloud 계정으로 로그인한 뒤 [로컬 PoC](http://localhost:8080/index.php/apps/nc-rhwp-editor/poc)를 연다.
+하위 경로 인스턴스는 [하위 경로 PoC](http://localhost:8081/nextcloud/index.php/apps/nc-rhwp-editor/poc)다.
 로컬 HWP/HWPX를 선택해 편집한 뒤 `원본 형식으로 내보내기`를 누르면 `-edited` 사본을 다운로드한다.
 이 동작은 Nextcloud 원본 저장이 아니며 `notifySaved()`를 호출하지 않는다.
 
@@ -87,7 +88,7 @@ NC는 [localhost:8080](http://localhost:8080)에서만 노출된다. SQLite + �
 저장소·시험 로그에 이 값을 올리지 않는다. `.env`를 재생성해도 기존 볼륨 계정의
 비밀번호는 바뀌지 않는다.
 
-앱 소스는 `/p0-app`에 읽기 전용 마운트한 뒤 NC의 `custom_apps/rhwp`에 복사하여
+앱 소스는 `/p0-app`에 읽기 전용 마운트한 뒤 NC의 `custom_apps/nc-rhwp-editor`에 복사하여
 설치한다. 이 방식으로 원본 코드와 독립적으로 실제 제거·재설치를 검증한다.
 샘플은 웹 루트 밖 `/test_samples`에 읽기 전용 마운트한다.
 
@@ -97,7 +98,7 @@ CI 구성은 [.github/workflows/p0.yml](.github/workflows/p0.yml)에 있다.
 
 ## P2 파일 API
 
-`GET /apps/rhwp/api/files/{fileId}/meta`, `GET .../content`, `PUT .../content`를 제공한다.
+`GET /apps/nc-rhwp-editor/api/files/{fileId}/meta`, `GET .../content`, `PUT .../content`를 제공한다.
 세 경로 모두 기존 로그인 세션과 Nextcloud CSRF 검증을 사용한다. PUT은
 `application/octet-stream` 바이트와 GET 응답의 **따옴표 포함 ETag 그대로**를 `If-Match`로 보낸다.
 프런트 연결에서는 `@nextcloud/axios`와 `generateUrl()`을 사용한다.
@@ -107,11 +108,11 @@ CI 구성은 [.github/workflows/p0.yml](.github/workflows/p0.yml)에 있다.
 테스트 계정의 `rhwp-p2` 사본만 수정한다. 스크립트는 로컬 시험 서버를 재시작해
 APCu 라우트 캐시와 OPcache를 갱신한다. CI에도 같은 P2 절차를 추가했다.
 
-기본 서버 크기 방어선은 16 MiB다. `occ config:app:set rhwp max_document_bytes --value=16777216`으로
+기본 서버 크기 방어선은 16 MiB다. `occ config:app:set nc-rhwp-editor max_document_bytes --value=16777216`으로
 설정한다(512 B~64 MiB, PHP 가용 메모리도 검사). 이는 WASM/브라우저 최대 지원 크기 측정 결과가 아니며,
 운영 최대 크기·대용량 시험은 P5/P6에 남는다. PHP/웹 서버 요청 제한도 별도로 맞춰야 한다.
 
-원본 저장 전 AppData의 `rhwp/recovery`에 복구본을 만들고, 성공 시 삭제한다. 실패하면
+원본 저장 전 AppData의 `nc-rhwp-editor/recovery`에 복구본을 만들고, 성공 시 삭제한다. 실패하면
 원본 복원을 시도하고 복구본을 유지한다. 프로세스 강제 종료·스토리지 장애로 복원이 불가능하면
 관리자가 서버 로그의 복구 ID를 통해 복구해야 한다. 복구본에는 문서 바이트가 있으므로
 Nextcloud 데이터와 같은 접근 통제·백업·보존 정책을 적용한다. 자동 만료/복구 UI는 아직 없다.
@@ -126,11 +127,11 @@ Nextcloud 데이터와 같은 접근 통제·백업·보존 정책을 적용한�
 PHP 문법·앱 설치와 브라우저 E2E를 수행한다. P2 시험용 `rhwp-p2` 사본을 초기화해 재사용한다.
 루트와 하위 경로의 fileId 목록은 로컬 `artifacts/p3-state.json`에 남긴다.
 
-로그인한 뒤 `/index.php/apps/rhwp/editor/{fileId}`를 연다(하위 경로는 앞에 `/nextcloud`).
+로그인한 뒤 `/index.php/apps/nc-rhwp-editor/editor/{fileId}`를 연다(하위 경로는 앞에 `/nextcloud`).
 `Nextcloud에 저장` 버튼은 서버 메타데이터가 수정 가능할 때만 활성화된다.
 저장 형식은 서버의 `format`을 따르고, 원본 ETag를 `If-Match`로 보낸다.
 응답 본문과 헤더의 새 ETag를 확인한 뒤에만 RHWP에 저장 완료를 알린다.
-저장 중에는 iframe 입력과 중복 요청을 막는다. Ctrl+S 연결은 P5에서 구현한다.
+저장 중에는 iframe 입력과 중복 요청을 막는다. iframe과 호스트에서 Ctrl+S(macOS: ⌘S)로 같은 Nextcloud 저장을 실행한다.
 동일 시각·크기의 수정도 구분하기 위해 서버 토큰에 내용 SHA-256을 포함한다.
 P2에서 열어둔 이전 토큰의 편집기는 업데이트 후 최신 원본을 다시 열어야 한다.
 NC base 레이아웃을 사용해 세션 만료 시 자동 로그인 이동으로 편집 화면이 닫히지 않게 한다.
@@ -142,11 +143,11 @@ NC base 레이아웃을 사용해 세션 만료 시 자동 로그인 이동으�
 
 열람 전용은 호스트의 원본 저장을 금지한다. 현재 SDK에는 엔진 자체 read-only 설정이 없어
 로컬 편집·사본 다운로드는 가능하다. 서버는 실제 권한을 다시 검사한다.
-일반 키 입력의 정확한 dirty와 종료 경고는 Studio가 담당한다. 호스트는 저장 중·실패·사본 다운로드
+일반 키 입력의 dirty는 Studio 이벤트를 호스트에 연결한다. 호스트는 dirty·저장 중·실패·사본 다운로드
 이후 보수적인 종료 경고를 추가한다. 복구 draft는 Studio의 기본 idle 백업(통상 10초 이후)에
 의존하며, 모든 키 입력의 즉시 디스크 보존이나 NC 파일 ID별 자동 복구를 보장하지 않는다.
 
-복잡한 문서의 손실 보고·왕복 검증·저장 차단 정책은 P5에서 보강한다. 현재 화면에는 시험 단계와
+손실 보고·실제 export 바이트의 구조 왕복 검사를 적용하며, 차이 또는 검사 실패 시 원본 저장을 차단한다. 화면에는 시험 단계와
 원본 손실 가능성을 표시한다. 중요한 문서는 Nextcloud에서 사본을 만든 뒤 사용한다.
 검증 범위와 증거는 [P3 보고서](docs/P3-report.md)를 참조한다.
 
@@ -172,11 +173,52 @@ Files 창에 포커스가 돌아오면 다시 조회한다. 열린 파일이 이
 Esc는 편집 창을 닫지 않는다. 변경 후 창 닫기·새로고침의 브라우저 경고에서 취소하면 편집을
 계속할 수 있다. `새 창에서 로그인`으로 재인증하고 기존 창에서 저장을 재시도할 수 있다.
 `Files 목록을 새 창에서 열기`·`최신 원본을 새 창에서 열기`는 현재 편집 화면을 유지한다.
-오류 상태에는 접근 가능한 상태 메시지·복구 링크를 제공한다. 엔진 자체 read-only·정확한
-호스트 dirty 브리지·Ctrl+S·복잡한 문서 손실 차단은 앞서 설명한 P3/P5 제약을 따른다.
+오류 상태에는 접근 가능한 상태 메시지·복구 링크를 제공한다. 엔진 자체 read-only와
+복잡한 문서의 전체 무손실 보증은 미지원이며, P5 저장 안전성 검사의 범위는 아래를 따른다.
 선택 사항인 대형 모달은 이번 단계에 포함하지 않는다.
 
 실제 결과와 스크린샷은 [P4 보고서](docs/P4-report.md)에 기록한다.
+
+## P5 저장 안전성과 지원 범위
+
+```powershell
+./tools/run-p5.ps1 -SkipP1
+```
+
+고정 SDK는 그대로 사용하고, 자체 호스팅 Studio 빌드에 보고서 포함 export와 dirty 구독을 추가했다.
+원본 업로드 전에 `ContentLossReport`와 바이트를 같은 export 결과에서 검사한다.
+HWP `exportHwpVerify()`의 페이지 수 검사와 함께, 실제 export 바이트를 별도 문서로 재로드하여
+텍스트·글꼴·서식·섹션·개체 속성·그림 바이트를 비교한다. 차이, 미지원 개체, 검사 실패 시 원본을 저장하지 않는다.
+본문 글자 위치 100,000개를 넘는 문서도 검사 비용 한도로 원본 저장을 차단한다.
+
+손실 보고서가 0건이어도 표의 여백·배치나 HWPX 서식이 바뀌는 사례가 있어 구조 검사로 차단한다.
+이 검사는 입력 파싱에서 이미 사라진 모든 내용이나 한컴에서의 외관 동일성을 보증하지 않는다.
+암호화·DRM·배포·서명 및 사용자 제목 등 보존 미검증 HWPX 속성이 있는 문서는 서버에서도 수정하지 못한다.
+열기 자체가 거절되는 보호 컨테이너도 있다.
+
+저장 차단·충돌·실패 시 dirty/draft를 유지한다. 편집 사본 다운로드는 원본과 내용·서식이 다를 수 있으며
+Nextcloud 원본 저장 완료로 처리하지 않는다. 중요한 실문서는 Files에서 사본을 만든 뒤 시험한다.
+[P5 보고서](docs/P5-report.md)와 [공개 코퍼스](test_samples/public/p5/README.md)에 검사 지표와 미검증 범위를 기록한다.
+
+`자동 저장 (30초마다)`을 켜면 dirty인 문서만 같은 저장 함수로 저장한다. 기본값은 꺼짐이며
+새로 열 때마다 직접 켠다. 저장 중에는 입력·중복 요청을 막고, 실패·충돌·안전성 차단이 나면
+자동 저장을 중지한다. 수동으로 재시도하거나 문제를 해결한 뒤 다시 켤 수 있다.
+자동 저장 중에는 입력을 잠시 막고, 완료 후 편집 중이던 입력에 포커스를 돌려준다.
+
+`새 파일 이름`에 원본과 같은 확장자를 입력하고 `다른 이름으로 저장`을 누르면
+현재 사용자에게 보이는 같은 폴더에 새 파일을 만든다. 폴더 생성 권한을 서버가 다시 검사하고,
+이름 충돌은 409로 거절하며 기존 대상을 덮어쓰지 않는다. 읽기 공유 파일도 자신의 폴더에
+생성 권한이 있으면 사본을 만들 수 있다. 새 파일이 검증된 뒤 URL·파일명·revision·저장 대상을
+새 ID로 전환하므로 이후 수동/자동 저장은 사본에 반영된다. 이 기능에도 손실·구조 검사를 적용한다.
+포맷 변환과 폴더 선택은 지원하지 않는다. 실패한 사본은 생성 여부·완전성을 확인해야 한다.
+새 사본이 기존 Files 목록에 바로 보이지 않으면 해당 폴더 목록을 새로고침한다.
+
+기존 개발 앱 `rhwp`에서 변경할 때는 편집 창을 닫고 `occ app:disable rhwp` 후
+새 폴더에 설치하여 `occ app:enable nc-rhwp-editor`를 실행한다. 두 앱을 동시에 활성화하지 않는다.
+기존 Files 화면도 새로고침하여 새 앱의 파일 액션을 불러온다.
+원본 사용자 파일은 이동하지 않는다. 기존 `rhwp` 설정과 AppData 복구본은 그대로 보존되며
+새 앱으로 자동 이전되지 않는다. 사용자 지정 `max_document_bytes`는 관리자 검토 후 새 ID에 설정한다.
+이 저장소의 Docker 설치 스크립트는 이전 개발 앱을 비활성화하고 새 앱을 설치한다.
 
 ## 시험 범위와 한계
 
@@ -193,6 +235,8 @@ Esc는 편집 창을 닫지 않는다. 변경 후 창 닫기·새로고침의 �
 - P4: Files 메뉴에서 새 창 열기·편집·저장·목록 수정 시간 갱신 8개 조합, 권한 표시·액션 조건·
   오류 접근성·Esc/창 닫기/새로고침 경고 취소·포커스 재조회와 최종 오류 안내 4개 묶음을 검증했다.
   최종 편집기로 P3 전체 회귀도 재통과했다. [P4 보고서](docs/P4-report.md)에 로그·제약을 기록했다.
+- P5: 보고서·실제 바이트 재로드·구조 검사, 실제 암호 문서 차단, A/B 편집 충돌·응답 유실,
+  Ctrl+S·dirty·사본 생성·자동저장과 실패 시 중지를 검증했다. [P5 보고서](docs/P5-report.md) 참조.
 - 복잡한 문서 무손실 왕복, 공유 DB/Redis를 사용하는 다중 NC 노드, 강제 종료 복구, S3는 아직 미검증이다.
 
 실행 결과는 [P0 검증 보고서](docs/P0-report.md)에 기록한다. 미실행은 통과로 간주하지 않는다.

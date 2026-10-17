@@ -38,7 +38,7 @@ try {
           return { context, token, page }
         }
         const a = await login('p0-a'), b = await login('p0-b')
-        const url = (name, part = 'meta') => `${base}/index.php/apps/rhwp/api/files/${ids[name]}/${part}`
+        const url = (name, part = 'meta') => `${base}/index.php/apps/nc-rhwp-editor/api/files/${ids[name]}/${part}`
         async function call(user, name, part = 'meta', method = 'GET', data, match, csrf = user.token) {
           const headers = { Accept: 'application/json', 'Content-Type': 'application/octet-stream' }
           if (csrf !== null) headers.requesttoken = csrf
