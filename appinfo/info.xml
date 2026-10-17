@@ -3,8 +3,8 @@
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
   <id>rhwp</id>
   <name>RHWP</name>
-  <summary>자체 호스팅 HWP/HWPX 편집기 개발 골격</summary>
-  <description>Nextcloud RHWP 통합 개발용 앱입니다. 현재 문서 열기와 저장 기능은 제공하지 않습니다.</description>
+  <summary>자체 호스팅 HWP/HWPX 편집기 PoC</summary>
+  <description>로그인 사용자가 로컬 HWP/HWPX 사본을 열고 편집·내보내기할 수 있는 PoC입니다. Nextcloud 파일 열기 및 원본 저장은 아직 제공하지 않습니다.</description>
   <version>0.0.1</version>
   <licence>agpl</licence>
   <author>Nextcloud RHWP contributors</author>

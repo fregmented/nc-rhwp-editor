@@ -1,0 +1,27 @@
+services:
+  nextcloud:
+    entrypoint: ["sh", "/p0-tools/start-p1.sh"]
+  nextcloud-subdir:
+    extends:
+      file: compose.yaml
+      service: nextcloud
+    ports: !override
+      - "127.0.0.1:8081:80"
+    environment:
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1 nextcloud nextcloud-subdir
+      P1_SUBDIR: '1'
+    volumes:
+      - nc-subdir:/var/www/html
+    entrypoint: ["sh", "/p0-tools/start-p1.sh"]
+    command: ["apache2-foreground"]
+  browser:
+    image: mcr.microsoft.com/playwright:v1.58.2-noble@sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d
+    profiles: [tools]
+    working_dir: /workspace
+    environment:
+      P0_USER_PASSWORD: ${P0_USER_PASSWORD:?Run node tools/init-env.mjs}
+    volumes:
+      - .:/workspace
+    ipc: host
+volumes:
+  nc-subdir:

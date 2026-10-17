@@ -1,0 +1,9 @@
+html, body { margin: 0; height: 100%; font: 15px system-ui, sans-serif; color: #202020; background: #fff; }
+#poc { display: flex; flex-direction: column; height: 100%; }
+h1 { font-size: 20px; margin: 12px 16px 0; }
+p, .controls { margin: 8px 16px; }
+.controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+button, input { font: inherit; }
+button { padding: 6px 12px; }
+#editor { flex: 1; min-height: 320px; }
+iframe { display: block; }

@@ -2,6 +2,7 @@
 node_modules/
 vendor/
 js/
+templates/studio.php
 build/
 .env
 test_samples/*

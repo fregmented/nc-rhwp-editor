@@ -1,4 +1,4 @@
-name: P0 Docker 검증
+name: P0 및 P1 Docker 검증
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -26,12 +26,23 @@ jobs:
           docker compose run --rm node node tools/public-fixtures.mjs
           docker compose up -d --wait nextcloud
           docker compose exec -T -u www-data nextcloud sh /p0-tools/check-php.sh > artifacts/php-checks.log 2>&1
+      - name: P1 자체 호스팅 번들
+        run: docker compose run --rm node sh /workspace/tools/build-p1.sh > artifacts/p1-build.log 2>&1
+      - name: P1 루트 및 하위 경로 NC 설치
+        run: |
+          docker compose -f compose.yaml -f compose.p1.yaml up -d --wait nextcloud nextcloud-subdir
+          docker compose -f compose.yaml -f compose.p1.yaml exec -T -u www-data nextcloud php occ config:system:set trusted_domains 2 --value=nextcloud
+          docker compose -f compose.yaml -f compose.p1.yaml exec -T -u www-data nextcloud-subdir php /p0-tests/p0.php setup
+          docker compose -f compose.yaml -f compose.p1.yaml exec -T -u www-data nextcloud sh /p0-tools/install-p1.sh
+          docker compose -f compose.yaml -f compose.p1.yaml exec -T -u www-data nextcloud-subdir sh /p0-tools/install-p1.sh
+      - name: P1 Chromium 및 Firefox
+        run: docker compose -f compose.yaml -f compose.p1.yaml run --rm browser node tests/e2e/p1.mjs > artifacts/p1-e2e.log 2>&1
       - name: 테스트 환경 종료
         if: always()
-        run: docker compose down
+        run: docker compose -f compose.yaml -f compose.p1.yaml down
       - name: 시험 증거
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: p0-evidence
+          name: p0-p1-evidence
           path: artifacts/

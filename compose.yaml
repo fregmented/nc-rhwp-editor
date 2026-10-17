@@ -14,6 +14,9 @@ services:
       - nc-html:/var/www/html
       - ./appinfo:/p0-app/appinfo:ro
       - ./lib:/p0-app/lib:ro
+      - ./templates:/p0-app/templates:ro
+      - ./js:/p0-app/js:ro
+      - ./css:/p0-app/css:ro
       - ./tests/php:/p0-tests:ro
       - ./tools:/p0-tools:ro
       - ./test_samples:/test_samples:ro

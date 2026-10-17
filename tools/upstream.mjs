@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 
@@ -8,7 +8,11 @@ const files = ['Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml',
   'rhwp-studio/package-lock.json', 'rhwp-studio/package.json', 'rhwp-studio/vite.config.ts',
   'npm/editor/package.json', 'npm/editor/index.js', 'npm/editor/index.d.ts',
   'npm/editor/transport.js', 'npm/editor/document-agent-contract.js',
-  'LICENSE', 'THIRD_PARTY_LICENSES.md', 'saved/blank2010.hwp']
+  'LICENSE', 'THIRD_PARTY_LICENSES.md', 'saved/blank2010.hwp',
+  'rhwp-studio/index.html', 'rhwp-studio/src/core/font-loader.ts',
+  'ttfs/opensource/NotoSansKR-OFL.txt',
+  'ttfs/redistributable/happiness-sans/HapinessSans_License.pdf',
+  ...readdirSync(`${root}/assets/fonts`).sort().map(name => `assets/fonts/${name}`)]
 const actual = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 if (actual !== revision) throw new Error(`업스트림 HEAD 불일치: ${actual}`)
 const hashes = Object.fromEntries(files.map(path => [path,

@@ -3,7 +3,7 @@
 > 문서 버전: 0.1 / 2026-10-17  
 > 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
 > 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  
-> 상태: **P0 구현·Docker 검증 완료 / P1 자체 호스팅 및 실제 편집 통합 E2E 미착수**  
+> 상태: **P0·P1 구현 및 Docker 검증 완료 / P2 파일 API 미착수**
 > 실행 규칙: [AGENT.md](./AGENT.md)
 
 ## 1. 목적과 성공 정의
@@ -65,17 +65,26 @@ Docker에서 SDK 계약 33개, strict TS 빌드, Rust WASM/Studio 빌드 및 NC 
 
 **목표**: 외부 사이트/서비스 없이 NC 웹 서버에서 RHWP iframe 실행.
 
-- [ ] P1-01 RHWP WASM 빌드 또는 검증된 릴리스 자산 확보 및 라이선스 조사.
-- [ ] P1-02 RHWP Studio Vite 빌드: JS/CSS/WASM/폰트 포함, 외부 웹폰트 비활성화.
-- [ ] P1-03 서비스워커·PWA scope 및 절대 `/rhwp/` 경로를 NC용으로 수정/배제.
-- [ ] P1-04 NC 앱의 `/studio` 셸과 정적 자산 URL 구현(서브디렉터리 설치 고려).
-- [ ] P1-05 `@rhwp/editor`에 **자체 호스팅 `studioUrl`과 `?chrome=embed` 명시**.
-- [ ] P1-06 파일 입력용 PoC: 로컬 테스트 fixture를 `loadFile()`하고 HWP/HWPX로 내보내기.
-- [ ] P1-07 Chromium·Firefox에서 iframe RPC/CSP/WASM/폰트 로딩 확인.
-- [ ] P1-08 외부 네트워크 요청 0건, `file:`/opaque origin 미사용 확인.
+- [x] P1-01 RHWP WASM 빌드 또는 검증된 릴리스 자산 확보 및 라이선스 조사.
+- [x] P1-02 RHWP Studio Vite 빌드: JS/CSS/WASM/폰트 포함, 외부 웹폰트 비활성화.
+- [x] P1-03 서비스워커·PWA scope 및 절대 `/rhwp/` 경로를 NC용으로 수정/배제.
+- [x] P1-04 NC 앱의 `/studio` 셸과 정적 자산 URL 구현(서브디렉터리 설치 고려).
+- [x] P1-05 `@rhwp/editor`에 **자체 호스팅 `studioUrl`과 `?chrome=embed` 명시**.
+- [x] P1-06 파일 입력용 PoC: 로컬 테스트 fixture를 `loadFile()`하고 HWP/HWPX로 내보내기.
+- [x] P1-07 Chromium·Firefox에서 iframe RPC/CSP/WASM/폰트 로딩 확인.
+- [x] P1-08 외부 네트워크 요청 0건, `file:`/opaque origin 미사용 확인.
 
 **산출물**: NC 내 호스팅된 RHWP Editor PoC, 빌드 스크립트, 브라우저 검증 로그.  
 **Exit Gate**: NC 안에서 HWP 및 HWPX 각각 열기→편집→export가 되고, 외부 서버 호출 없이 동작. 루트·서브디렉터리 설치에서 자산 404/CSP 에러 없음.
+
+**2026-10-17 실행 결과: PASS.** [P1 검증 보고서](docs/P1-report.md),
+[라이선스 조사](docs/P1-licenses.md), [재현 스크립트](tools/run-p1.ps1).
+NC 35의 인증 셸 `/studio`와 로컬 문서 PoC `/poc`를 구현했다.
+Docker의 HTTPS 환경에서 Chromium·Firefox × 루트·`/nextcloud` × HWP·HWPX
+8개 조합의 키보드 편집·export·재열기, 원본 텍스트/fixture 보존을 확인했다.
+각 브라우저/설치 조합에서 외부 요청·CSP 오류·실패 자산 응답·서비스워커 등록은 0건이었다.
+Nextcloud 원본 저장, 복잡한 문서 무손실 보증, 원격 GitHub CI 및 전체 배포 라이선스 완성은
+이번 통과 범위가 아니며 P2 이후의 게이트로 남긴다.
 
 ### P2 — Nextcloud FileController 및 인증·권한 구현
 

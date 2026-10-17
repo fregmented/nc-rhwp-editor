@@ -10,7 +10,7 @@ try {
         git -C .upstream/build-source fetch --depth=1 --filter=blob:none origin $revision
         if ($LASTEXITCODE -ne 0) { throw '업스트림 fetch 실패' }
     }
-    git -C .upstream/build-source sparse-checkout set src crates tools bindings vendor npm rhwp-studio rhwp-shared scripts typescript ttfs template .github
+    git -C .upstream/build-source sparse-checkout set src crates tools bindings vendor npm rhwp-studio rhwp-shared scripts typescript ttfs template .github assets/fonts
     if ($LASTEXITCODE -ne 0) { throw 'sparse checkout 실패' }
     git -C .upstream/build-source checkout --detach $revision
     if ($LASTEXITCODE -ne 0) { throw '고정 커밋 checkout 실패' }

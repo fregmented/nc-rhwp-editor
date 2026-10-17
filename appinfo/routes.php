@@ -2,4 +2,7 @@
 
 declare(strict_types=1);
 
-return ['routes' => []];
+return ['routes' => [
+    ['name' => 'studio#index', 'url' => '/studio', 'verb' => 'GET'],
+    ['name' => 'studio#poc', 'url' => '/poc', 'verb' => 'GET'],
+]];
