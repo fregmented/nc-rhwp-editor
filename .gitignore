@@ -1,0 +1,12 @@
+.upstream/
+node_modules/
+vendor/
+js/
+build/
+.env
+test_samples/*
+!test_samples/README.md
+!test_samples/public/
+tests/fixtures/private-manifest.json
+artifacts/*
+!artifacts/.gitkeep

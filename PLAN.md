@@ -1,0 +1,330 @@
+# PLAN.md — RHWP 기반 Nextcloud HWP/HWPX 편집 앱 구현 계획
+
+> 문서 버전: 0.1 / 2026-10-17  
+> 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
+> 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  
+> 상태: **P0 구현·Docker 검증 완료 / P1 자체 호스팅 및 실제 편집 통합 E2E 미착수**  
+> 실행 규칙: [AGENT.md](./AGENT.md)
+
+## 1. 목적과 성공 정의
+
+**사용자 흐름**: Files 앱에서 `.hwp`/`.hwpx` 선택 → `RHWP로 열기` → 새 창 또는 모달 → 편집 → `Nextcloud에 저장` → 원본 파일 갱신. 사용자 세션·파일 ACL·버전 관리 및 Nextcloud 스토리지를 그대로 사용한다.
+
+**MVP 성공 조건**:
+- NC 35에서 설치/활성화/비활성화 가능한 표준 Native PHP App 완성.
+- 외부 편집 서버·외부 Studio 호출·별도 API Key/앱 비밀번호 없이 동작.
+- HWP/HWPX 열람·기본 편집·원본 포맷 저장이 모두 가능.
+- 파일 접근 권한과 `If-Match` 충돌 검사를 우회할 수 없음.
+- 서버 저장 실패 시 RHWP dirty/복구 draft가 삭제되지 않음.
+- 내용 손실 가능성이 있는 문서가 경고 없이 원본을 덮어쓰지 않음.
+- 테스트 결과와 지원 범위, 미지원 기능을 README에 공개.
+
+## 2. 확인 사실·제약·구현 판단
+
+| 항목 | 근거 | 판단 |
+|---|---|---|
+| 브라우저 임베딩 | `@rhwp/editor` `createEditor()` | 추가 문서 편집 서버 불필요 |
+| HWP/HWPX 열기 | `loadFile(buffer, filename)` | 가능 |
+| HWP/HWPX 쓰기 바이트 | `exportHwp()`, `exportHwpx()` | 가능 |
+| 호스트 저장 완료 | `notifySaved()` | 가능, 업로드 성공 후 호출 |
+| RHWP embed 모드 | `?chrome=embed` | Nextcloud가 파일 수명주기 소유 |
+| 브라우저 파일 직접 NC Filesystem 호출 | NC Filesystem API는 PHP | 불가능, 앱 컨트롤러 경유 |
+| API Key 자동 주입 | 로그인 세션 + `@nextcloud/axios` | Key 발급 불필요 |
+| 자동 저장/일반 dirty 이벤트 | RHWP 현 공개 브리지 범위 제한 | MVP 제외 / 확장 검토 |
+| Ctrl+S | embed 모드에서 로컬 저장 방지 | NC 저장 단축키 별도 구현 |
+| 손실 없는 모든 문서 저장 | serializer의 내부 loss reporting 존재 | 보장 안 됨; 검증·차단 필요 |
+| NC 33/34 | `@nextcloud/files` 4.x가 33+ 지원 | NC 전체 앱 하위호환 별도 검증 |
+
+## 3. 단계별 개발 로드맵
+
+각 단계의 **Exit Gate**를 충족한 뒤 다음 단계로 진행한다. 상태 표기: `[ ]` 미착수, `[~]` 진행, `[x]` 검증 완료, `[!]` 차단.
+
+### P0 — 업스트림 고정 및 개발환경 준비
+
+**목표**: 재현 가능한 소스·빌드 환경을 확보하고 API 가정을 고정한다.
+
+- [x] P0-01 별도 Nextcloud 앱 저장소를 만들고 PHP/Node/Rust/CI 구성.
+- [x] P0-02 RHWP Studio, SDK, WASM의 서로 호환되는 태그/커밋/lockfile/SHA 기록.
+- [x] P0-03 실제 RHWP `npm/editor`에서 `createEditor`, `loadFile`, `exportHwp(x)`, `notifySaved` 계약 테스트 확인.
+- [x] P0-04 NC 35 테스트 인스턴스 구축: 로컬 스토리지 + 계정 A/B + 공유 권한 시나리오.
+- [x] P0-05 NC 35에 맞는 PHP 버전·앱 엔트리포인트·`@nextcloud/files` 4.x 타입·파일 권한 API 검증.
+- [x] P0-06 HWP/HWPX 테스트용 문서 코퍼스 준비(재배포 가능한 fixture와 민감 자료 분리).
+
+**산출물**: 프로젝트 skeleton, 의존성 고정표, 빌드 재현 절차, 테스트 fixture 목록.  
+**Exit Gate**: 깨끗한 개발환경에서 동일 RHWP SDK/Studio/WASM을 재현 빌드할 수 있으며 NC 35 빈 앱을 설치/제거할 수 있음.
+
+**2026-10-17 실행 결과: PASS.** [P0 검증 보고서](docs/P0-report.md),
+[고정 입력/SHA](upstream.lock.json), [재현 절차](README.md).
+Docker에서 SDK 계약 33개, strict TS 빌드, Rust WASM/Studio 빌드 및 NC 35 앱
+설치·제거·재설치를 확인했다. A/B 공유 권한 assertion 16개를 새 NC 볼륨에서도,
+별도의 공개 fixture 전용 마운트에서도 통과했다. 공개 HWP/HWPX 기본 문서 2개와 로컬 전용
+사용자 문서 3개를 분리했다. 원격 GitHub CI, 실제 브라우저 임베딩과 문서 편집 E2E,
+복잡한 문서 무손실 왕복은 미검증이다. P1에서 PWA/CSP/경로를 격리한 뒤 배포한다.
+
+### P1 — RHWP Studio 자체 호스팅 PoC (최우선 기술 게이트)
+
+**목표**: 외부 사이트/서비스 없이 NC 웹 서버에서 RHWP iframe 실행.
+
+- [ ] P1-01 RHWP WASM 빌드 또는 검증된 릴리스 자산 확보 및 라이선스 조사.
+- [ ] P1-02 RHWP Studio Vite 빌드: JS/CSS/WASM/폰트 포함, 외부 웹폰트 비활성화.
+- [ ] P1-03 서비스워커·PWA scope 및 절대 `/rhwp/` 경로를 NC용으로 수정/배제.
+- [ ] P1-04 NC 앱의 `/studio` 셸과 정적 자산 URL 구현(서브디렉터리 설치 고려).
+- [ ] P1-05 `@rhwp/editor`에 **자체 호스팅 `studioUrl`과 `?chrome=embed` 명시**.
+- [ ] P1-06 파일 입력용 PoC: 로컬 테스트 fixture를 `loadFile()`하고 HWP/HWPX로 내보내기.
+- [ ] P1-07 Chromium·Firefox에서 iframe RPC/CSP/WASM/폰트 로딩 확인.
+- [ ] P1-08 외부 네트워크 요청 0건, `file:`/opaque origin 미사용 확인.
+
+**산출물**: NC 내 호스팅된 RHWP Editor PoC, 빌드 스크립트, 브라우저 검증 로그.  
+**Exit Gate**: NC 안에서 HWP 및 HWPX 각각 열기→편집→export가 되고, 외부 서버 호출 없이 동작. 루트·서브디렉터리 설치에서 자산 404/CSP 에러 없음.
+
+### P2 — Nextcloud FileController 및 인증·권한 구현
+
+**목표**: Filesystem API로 로그인 사용자 파일을 안전하게 읽고 저장한다.
+
+- [ ] P2-01 `appinfo/info.xml`, `routes.php`, `Application.php`, 컨트롤러 DI 구축.
+- [ ] P2-02 `IUserSession`으로 현재 로그인 사용자 확인, 비로그인 요청 거절.
+- [ ] P2-03 `IRootFolder->getUserFolder(uid)->getById(fileId)`로 사용자에게 보이는 파일만 조회.
+- [ ] P2-04 파일인지, 확장자·형식 허용 여부, 읽기/쓰기 권한 검사.
+- [ ] P2-05 `GET .../meta` JSON 응답 및 ETag·파일명·권한 플래그 제공.
+- [ ] P2-06 `GET .../content` 바이너리 전송 구현. `no-store`, 메모리·파일 크기·스트리밍 검토.
+- [ ] P2-07 `PUT .../content` 원본 포맷 필수, raw body, `If-Match` 선행조건 필수 구현.
+- [ ] P2-08 서버측 per-file 잠금/직렬화 범위 확정 및 **잠금 내 재검증→쓰기→새 ETag 반환** 구현.
+- [ ] P2-09 실패 시 `401/403/404/412/423/428/413/415/422/5xx` 응답과 API error code 정리.
+- [ ] P2-10 CSRF 유효/무효, 읽기전용 사용자, 공유·권한 회수, 파일 삭제/이동, 다른 사용자의 fileId 등 공격 테스트.
+- [ ] P2-11 저장 이벤트가 Nextcloud 기존 versions/notifications/파일 캐시 갱신 흐름과 호환되는지 검증.
+
+**산출물**: PHP FileController/DocumentService, API 계약 테스트, 권한 위협 모델.  
+**Exit Gate**: 무권한 읽기/쓰기 0건, stale If-Match 덮어쓰기 0건, 동시 저장 실패/재시도 시 원본 온전함 확인. 파일 백엔드 우회 없는 Node API 구현.
+
+### P3 — RHWP↔NC 열기·저장 통합 (MVP 핵심)
+
+**목표**: RHWP Editor와 NC FileController를 한 사용자 흐름으로 연결한다.
+
+- [ ] P3-01 `nextcloud-file-client.ts`: `@nextcloud/axios`, `generateUrl`, 바이너리/ETag 처리.
+- [ ] P3-02 `rhwp-adapter.ts`: `createEditor`, `loadFile`, format별 export, `notifySaved`, destroy.
+- [ ] P3-03 저장 대상 형식은 서버 메타데이터 기준으로 선택(HWP→HWP, HWPX→HWPX).
+- [ ] P3-04 사용자용 명시적 `Nextcloud에 저장` 버튼 + 진행·완료·에러 UI.
+- [ ] P3-05 읽기전용 UI/저장 금지, 버튼 중복 클릭, 네트워크 실패/세션 만료 대응.
+- [ ] P3-06 `If-Match` 충돌 시 원본 유지 + 재열기·복사 저장 대안 표시.
+- [ ] P3-07 PUT 성공 응답 및 새 ETag 확인 **이후에만** `notifySaved()`.
+- [ ] P3-08 열기·편집·저장·재열기 시나리오를 HWP/HWPX 각 1개 이상에서 E2E 실행.
+- [ ] P3-09 RHWP draft/dirty 상태 유지 조건과 창 종료 경고 검증.
+
+**산출물**: 실제로 동작하는 HWP/HWPX 수동 저장 편집기.  
+**Exit Gate**: NC 로그인 사용자가 파일을 수정해 원본에 저장하고 다시 열어 변경 내용 확인. 실패/충돌 시 NC 원본 무변경 및 draft 유지 확인.
+
+### P4 — Files 앱 파일 액션 및 화면 UX
+
+**목표**: Nextcloud Files에서 자연스럽게 RHWP 편집기를 연다.
+
+- [ ] P4-01 `@nextcloud/files` 4.x의 **NC 35용 실제 `IFileAction` 시그니처** 확인.
+- [ ] P4-02 `.hwp`/`.hwpx`에만 `RHWP로 열기` 액션 노출(읽기 권한 고려).
+- [ ] P4-03 File ID를 통해 `/editor/{fileId}` 새 창 실행 및 최초 파일 메타데이터 조회.
+- [ ] P4-04 현재 사용자의 write 권한에 따라 `열람 전용` 또는 `편집` UI 표시.
+- [ ] P4-05 `Esc`/창 닫기/새로고침/세션 만료 처리와 저장 상태 경고.
+- [ ] P4-06 저장 성공 후 Files 목록 갱신 이벤트 또는 최신 메타데이터 조회 검증.
+- [ ] P4-07 선택 기능: Nextcloud 스타일 대형 모달. 최초 버전은 **새 창 우선**.
+
+**산출물**: 파일 액션 연결, 사용자 UI, 스크린샷·UX 검증 결과.  
+**Exit Gate**: Files 목록에서 열기→편집→저장→목록에서 갱신된 파일 상태 확인 가능. 읽기전용과 오류 화면에서 접근성 보장.
+
+### P5 — 저장 신뢰성·RHWP 브리지 보강 (운영 전 필수)
+
+**목표**: 깨진 저장이나 조용한 내용 손실을 방지한다.
+
+- [ ] P5-01 최소 왕복 검증 코퍼스 정의(표·그림·수식·머리말/꼬리말·각주·여러 섹션·폰트·문서 속성).
+- [ ] P5-02 `exportHwpVerify()` 자기 재로드 결과 사용하되 **무손실 증거로 간주하지 않음**.
+- [ ] P5-03 RHWP 내부 `ContentLossReport`를 SDK에서 접근 가능한지 조사. 미제공이면 범위가 제한된 upstream API 확장 설계.
+- [ ] P5-04 내용 손실 발생 시 원본 덮어쓰기 차단 또는 관리자 정책에 따른 명시적 다른 이름으로 저장.
+- [ ] P5-05 암호화/암호 보호 파일 입력·내보내기 지원 범위를 검증; 안전한 재저장이 안 되면 원본 수정 금지.
+- [ ] P5-06 같은 파일을 2 사용자/2 탭에서 동시에 열어 저장 충돌 실험. 실제 NC 잠금과 장기 편집 충돌 분리.
+- [ ] P5-07 재시도·중복 저장·중단된 PUT·서버 오류·quota 부족·스토리지 장애/재연결 검증.
+- [ ] P5-08 일반 사용자 편집의 dirty-state 또는 호스트 저장 이벤트 브리지(필요 최소 범위) 구현·검증.
+- [ ] P5-09 `Ctrl+S`를 NC 저장으로 연결하되 RHWP `chrome=embed`의 기존 방지 동작과 충돌 없도록 테스트.
+- [ ] P5-10 서버/클라이언트 테스트에서 문서 내용·폰트·이미지 등 구조적 회귀 체크.
+
+**산출물**: 저장 안전성 리포트, 포맷별 지원 매트릭스, 필요한 RHWP 패치/PR 또는 어댑터 구현.  
+**Exit Gate**: 검증한 샘플에서 조용한 내용 손실 없음. 미지원 파일은 명확한 차단·대안. 동시 저장 시 stale 문서 덮어쓰기 0건.
+
+### P6 — 설치 패키지·회귀 시험·운영 준비
+
+**목표**: 일반 NC 35 인스턴스에 배포 가능한 상태로 만든다.
+
+- [ ] P6-01 `appinfo/info.xml` 지원 버전·PHP 요구사항·앱 ID·라이선스 확정.
+- [ ] P6-02 빌드 산출물/폰트/의존성 SBOM 및 라이선스 고지 포함.
+- [ ] P6-03 PHP 정적 분석/단위 테스트, TS lint/typecheck/unit, Playwright 또는 Puppeteer E2E.
+- [ ] P6-04 설치/업그레이드/비활성화/제거, root/subdir/reverse proxy에서 검증.
+- [ ] P6-05 로컬 스토리지 및 Primary S3에서 접근·잠금·저장·버저닝 확인.
+- [ ] P6-06 브라우저 네트워크 검사(문서 데이터 외부 전송 0건), CSP/헤더/iframe/서비스워커 점검.
+- [ ] P6-07 README: 설치·빌드·설정·지원 포맷·제약·복구 방법·문제 해결 작성.
+- [ ] P6-08 릴리스 체크리스트, 잔여 결함·기술 부채 및 테스트 증거 취합.
+
+**산출물**: 설치 가능한 앱 패키지, 태그/체크섬, README, 테스트 리포트.  
+**Exit Gate**: AGENT.md DoD 모두 충족; 지원 범위 내 치명적 데이터 손실·권한 우회 0건.
+
+### P7 — 선택적 후속 기능 (MVP 외)
+
+- [ ] P7-01 대형 모달/파일 미리보기 UI (새 창 구현 재사용).
+- [ ] P7-02 검증된 dirty 이벤트를 전제로 한 자동 저장·초안 복구 UX.
+- [ ] P7-03 `다른 이름으로 저장`(확장자/포맷 변경과 파일 권한·충돌 정책 포함).
+- [ ] P7-04 NC 33/34 호환성 별도 빌드·타입·실행 매트릭스 검증 후 `info.xml` 지원 범위 확장.
+- [ ] P7-05 접근성이 확보된 경우에 한하여 앱의 기본 열기 동작(단일 클릭) 연결 검토.
+- [ ] P7-06 썸네일·PDF export/print·추가 편집 플러그인(별도 범위 승인 필요).
+
+## 4. 작업 분해·의존성
+
+```mermaid
+graph TD
+  P0[P0: 환경·버전 고정] --> P1[P1: Studio 자체 호스팅]
+  P0 --> P2[P2: NC Filesystem API]
+  P1 --> P3[P3: RHWP↔NC 저장 통합]
+  P2 --> P3
+  P3 --> P4[P4: Files 앱 UX]
+  P3 --> P5[P5: 저장 신뢰성]
+  P4 --> P6[P6: 배포 및 회귀]
+  P5 --> P6
+  P6 --> P7[P7: 선택 기능·하위호환]
+```
+
+- **핵심 경로**: P0→P1/P2→P3→P5→P6.
+- **병렬 가능**: P1(프런트 RHWP 자체 호스팅)과 P2(PHP Filesystem API)는 P0 후 병렬 진행할 수 있다.
+- **가장 이른 중단 판단 지점**: P1에서 실제 자체 호스팅 WASM/CSP/iframe이 작동하지 않거나, P3에서 기존 SDK export가 필수 문서를 직렬화하지 못하면 설계를 재검토한다.
+
+## 5. API/모듈 인터페이스: 구현 전 계약
+
+### 서버 REST-like 내부 라우트 (앱 기준)
+
+```text
+GET /editor/{fileId}
+GET /studio
+GET /api/files/{fileId}/meta
+GET /api/files/{fileId}/content
+PUT /api/files/{fileId}/content
+```
+
+**GET meta 응답 예시** (계약 초안):
+
+```json
+{
+  "fileId": 12345,
+  "name": "report.hwpx",
+  "format": "hwpx",
+  "size": 153600,
+  "etag": "opaque-revision-token",
+  "canRead": true,
+  "canUpdate": true
+}
+```
+
+**PUT 규칙**:
+
+```text
+Content-Type: application/octet-stream
+If-Match: "<GET에서 수신한 revision/ETag>"
+Body: binary HWP or HWPX
+
+성공: 200/204 + ETag(새 revision)
+동시 수정: 412 Precondition Failed
+조건 헤더 없음: 428 Precondition Required
+잠금 실패: 423 Locked
+```
+
+서버는 fileId와 파일 포맷을 독립적으로 재검증한다. `If-Match` 비교 후 쓰기는 **파일 단위 직렬화된 임계 구역 안에서** 수행한다. 조건부 쓰기를 실질적으로 원자화할 방법이 없으면 저장 안전성 게이트를 통과하지 않은 것으로 처리한다.
+
+### 브라우저 `RhwpAdapter` 인터페이스 초안
+
+```ts
+interface RhwpAdapter {
+  mount(container: HTMLElement, studioUrl: string): Promise<void>
+  open(content: ArrayBuffer, fileName: string): Promise<{ pageCount: number }>
+  export(format: 'hwp' | 'hwpx'): Promise<Uint8Array>
+  notifyPersisted(fileName: string): Promise<void>
+  dispose(): void
+}
+```
+
+- `studioUrl`은 Nextcloud에서 생성된 **동일 오리진** URL만 허용한다.
+- 호스트 저장 UI는 서버가 반환한 파일 포맷/ETag와 함께 상태를 관리한다.
+- `getDocumentState()`와 `onDocumentChanged()`는 범위 제한이 있으므로 **범용 dirty 이벤트로 오용하지 않는다**.
+
+## 6. 수용 테스트 목록 (추적 가능 테스트 ID)
+
+| ID | 시나리오 | 기대 결과 |
+|---|---|---|
+| F-01 | 일반 HWP 열기·수정·저장·재열기 | 변경 내용 보존, 원본 형식 유지 |
+| F-02 | 일반 HWPX 열기·수정·저장·재열기 | 변경 내용 보존, 원본 형식 유지 |
+| F-03 | 읽기전용 공유 파일 열기/저장 | 열람 가능, 저장 불가/서버 거절 |
+| F-04 | 남의 fileId 직접 접근 | 파일 바이트 미노출, 403/404 |
+| F-05 | 로그인 세션 만료 중 저장 | 저장 실패, 원본 유지, draft 유지 |
+| F-06 | 두 창이 동일 ETag로 저장 | 최초 성공 이후 stale PUT은 412, 덮어쓰기 없음 |
+| F-07 | 다중 프로세스/노드 동시 저장 | 저장 직렬화 또는 결정적 충돌 검출 |
+| F-08 | 네트워크 중단/스토리지 부족 | 원본 손상 없음, 사용자 안내, draft 유지 |
+| F-09 | 서브디렉터리 설치(`/nextcloud`) | 모든 API·WASM·폰트·청크 경로 정상 |
+| F-10 | Studio iframe/CSP/외부 리소스 | CSP 오류 없음, 외부 전송/폰트 요청 없음 |
+| F-11 | 표·수식·그림·다중 섹션 문서 왕복 | 정의한 구조 지표와 외관 검사 통과, 손실은 차단 |
+| F-12 | 암호 보호·손상 문서 | 안전한 거절/열람 전용, 무의도 원본 변형 없음 |
+| F-13 | Primary S3 스토리지 | 읽기·저장·재열기 및 잠금/ETag 검사 통과 |
+| F-14 | 파일 이동·삭제·공유 권한 회수 후 저장 | 권한과 현재 노드를 다시 검사하고 거부/안내 |
+| F-15 | 저장 버튼 더블클릭·종료·새로고침 | 중복 저장 방지, 저장 상태 일치 |
+| F-16 | 앱 설치·비활성화·재활성화 | 파일 원본 영향 없음, UI 정상 노출/제거 |
+| F-17 | NC 사용자가 iframe에서 Ctrl+S | P5 완료 시 호스트 저장; 그 전엔 저장 완료로 오인하지 않음 |
+| F-18 | 원본 내용 손실 가능성이 있는 파일 | 원본 덮어쓰기 차단 또는 별도 사본 저장 안내 |
+
+**시험 증거**: 각 테스트에 환경(NC/RHWP/browser/storage), 재현 절차, 요청·응답 상태, 실제 결과, 로그/스크린샷, 재현 가능성, 판정(PASS/FAIL/BLOCKED)을 기록한다. 테스트 미실행은 PASS가 아니다.
+
+## 7. 주요 위험·대응·결정 대기
+
+| 위험 | 영향 | 대응 / 승인 기준 |
+|---|---|---|
+| RHWP가 복잡한 HWP(X)를 손실 직렬화 | **원본 문서 손상** | P5의 손실 보고 및 왕복 검증, 기본 원본 덮어쓰기 차단 |
+| `If-Match` 검사와 쓰기 사이 경쟁 | 타인 편집 덮어쓰기 | P2 파일별 직렬화/분산 잠금 + 잠금 내 재검증 |
+| 공개 SDK에 일반 dirty 이벤트 없음 | 자동저장 실패·닫기 경고 누락 | 수동 저장 MVP, P5 브리지 확장 검토 |
+| 임베딩 모드 Ctrl+S는 저장 호출 아님 | 잘못된 저장 UX | 명시적 저장 버튼 선행, P5 단축키 연동 |
+| Studio 기본 URL이 외부 출처 | 문서 유출 위험 | 외부 URL 금지, 동일 오리진 번들 강제 |
+| Vite PWA scope 및 절대 URL | 자산 404·NC와 서비스워커 충돌 | P1 전용 엔트리/상대 경로/등록 제거 검증 |
+| PHP와 브라우저의 대용량 버퍼링 | OOM/응답 중단 | 크기 제한, NC 스트림 검토, 대용량 스트레스 테스트 |
+| 암호화 문서 export 의미 변화 | 암호·보안 속성 소실 | 지원 입증 전 수정/덮어쓰기 제한 |
+| NC 33/34 하위호환 미입증 | 특정 환경 설치 실패 | NC 35 우선, 독립 검증 후 확대 |
+
+**결정 대기**:
+1. 앱의 최종 ID/배포명: 기본값 `rhwp` 사용, 다른 앱 ID와 충돌 시 변경.
+2. 최대 허용 문서 크기: 실제 WASM/브라우저 측정 후 지정; 수치를 임의로 확정하지 않음.
+3. `Save As`, 모달, 자동저장의 MVP 포함 여부: **현재는 제외**.
+4. RHWP 업스트림 브리지 확장: `Ctrl+S`, 범용 dirty 상태, content-loss report 중 실제 부족한 표면만 최소한으로 추가.
+5. 지원 NC 최소 버전: **35**; 33/34는 시험 후 확대.
+
+## 8. 구현 순서 체크포인트 및 보고 규칙
+
+- 각 단계는 작업 PR/커밋과 테스트 증거를 연결한다.
+- 변경 시 `AGENT.md`의 금지 조건을 먼저 확인한다.
+- 시험환경 없이 코드 리뷰만 수행했다면 `검토 완료 / 실행 미검증`으로 기재한다.
+- 매 단계 마무리에 아래 형식으로 보고한다.
+
+```text
+단계: P?-??
+변경 파일:
+개발/검증 근거:
+실행 명령 및 결과:
+테스트: PASS / FAIL / NOT RUN
+보안·데이터 손실 검토:
+남은 위험 / 차단 요소:
+다음 작업:
+```
+
+## 9. 참조 문서
+
+- RHWP 공식 저장소: <https://github.com/edwardkim/rhwp>
+- RHWP 조사 기준 커밋: <https://github.com/edwardkim/rhwp/tree/1a76570e833917d15817415a53c09ad61ab3203f>
+- `@rhwp/editor` API: <https://github.com/edwardkim/rhwp/blob/main/npm/editor/index.d.ts>
+- `@rhwp/editor` 구현: <https://github.com/edwardkim/rhwp/blob/main/npm/editor/index.js>
+- iframe RPC: <https://github.com/edwardkim/rhwp/blob/main/rhwp-studio/src/embed/rpc-router.ts>
+- embed UI 모드: <https://github.com/edwardkim/rhwp/blob/main/rhwp-studio/src/ui/chrome-mode.ts>
+- 출력 손실 보고: <https://github.com/edwardkim/rhwp/blob/main/rhwp-studio/src/core/export-content-loss.ts>
+- NC Filesystem Node API: <https://docs.nextcloud.com/server/stable/developer_manual/basics/storage/filesystem.html>
+- NC Controllers/CSRF: <https://docs.nextcloud.com/server/stable/developer_manual/basics/controllers.html>
+- `@nextcloud/files` 호환성: <https://nextcloud-libraries.github.io/nextcloud-files/>
+- NC transactional locks: <https://docs.nextcloud.com/server/stable/admin_manual/configuration_files/files_locking_transactional.html>
+
+---
+
+**현재 상태 선언**: 본 계획은 공식 소스/API에 근거한 **구현 지시서**다. RHWP+Nextcloud의 실제 통합 실행, 데이터 무손실 E2E 및 배포 인증을 수행했다고 주장하지 않는다.
