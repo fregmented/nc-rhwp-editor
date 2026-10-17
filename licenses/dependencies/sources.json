@@ -61,5 +61,341 @@
         "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352"
       }
     ]
+  },
+  {
+    "bomRef": "npm:app:@nodable/entities@3.1.0",
+    "repository": "nodable/val-parsers",
+    "revision": "ac48e7ea591da372be023a481875c747535812b3",
+    "provenance": "npm gitHead의 Entity/package.json은 3.0.0으로 남아 있다. 게시된 3.1.0의 src 전체를 해당 커밋과 바이트 대조한다.",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/nodable/val-parsers/ac48e7ea591da372be023a481875c747535812b3/Entity/package.json",
+      "sha256": "548526ce0e1cad9ffe904fba19067013c9fea336eafd3cd52a337ec44406c9ed"
+    },
+    "sourceFiles": [
+      {
+        "path": "src/EntityDecoder.js",
+        "sha256": "a56cf2bf8174e0adf94970d70e003afcfc3923a53d0cf973f92d374cfe684544"
+      },
+      {
+        "path": "src/EntityEncoder.js",
+        "sha256": "812a2077e073564d6470b8fda8ac0d20ecaaf75ddb1594d55d28acc2da8a1a71"
+      },
+      {
+        "path": "src/all-entities.js",
+        "sha256": "2f1340ab32dce314f41638b7ee6d0368b974e3302983154b815a6d49a6dfb63b"
+      },
+      {
+        "path": "src/entities.js",
+        "sha256": "96ec5d127a4e8cd77bdc678422f0d57c8ff9e37bcec999983da71a7b72ce9a0e"
+      },
+      {
+        "path": "src/entityTries.js",
+        "sha256": "fa2838d141fba0e8ee5bd2197956c3f6b1d23668be2c8841a585614ea7051f99"
+      },
+      {
+        "path": "src/index.d.ts",
+        "sha256": "f66cce05456e7b56b60d6356e8b42910abc1ae7dacf3cf37e17b05bf67d55304"
+      },
+      {
+        "path": "src/index.js",
+        "sha256": "79a65ddeda08664d00b7b82f5a903ea437de1dff54a02ed469e9cb1067cb568b"
+      }
+    ],
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_app_@nodable_entities@3.1.0/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/nodable/val-parsers/ac48e7ea591da372be023a481875c747535812b3/LICENSE",
+        "sha256": "750cb3fb6362804957ef52caaf9b5c824015be44d494637330d7cd8834d31d40"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:@puppeteer/browsers@3.2.3",
+    "repository": "puppeteer/puppeteer",
+    "revision": "15684eb7f1adf98c1c0c4a5d23a154b7995e947e",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/puppeteer/puppeteer/15684eb7f1adf98c1c0c4a5d23a154b7995e947e/packages/browsers/package.json",
+      "sha256": "471ba67bb177af8db0d94d13fac4174c490c44f7275273b839ced5538e9fa35c"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_@puppeteer_browsers@3.2.3/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/puppeteer/puppeteer/15684eb7f1adf98c1c0c4a5d23a154b7995e947e/LICENSE",
+        "sha256": "a27ca07269b3518550b2e83aed13eadd7d14d924b5864e14889b40cf227530ca"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:puppeteer-core@25.12.0",
+    "repository": "puppeteer/puppeteer",
+    "revision": "15684eb7f1adf98c1c0c4a5d23a154b7995e947e",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/puppeteer/puppeteer/15684eb7f1adf98c1c0c4a5d23a154b7995e947e/packages/puppeteer-core/package.json",
+      "sha256": "36cd46fb83780172e647da7825579a8701baf6bb36ef8fb9146a5db370b152d7"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_puppeteer-core@25.12.0/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/puppeteer/puppeteer/15684eb7f1adf98c1c0c4a5d23a154b7995e947e/LICENSE",
+        "sha256": "a27ca07269b3518550b2e83aed13eadd7d14d924b5864e14889b40cf227530ca"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:@rollup/rollup-linux-x64-gnu@4.60.3",
+    "repository": "rollup/rollup",
+    "revision": "b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/rollup/rollup/b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297/npm/linux-x64-gnu/package.json",
+      "sha256": "a20e612720f9998459b0c61228809ff5ec44acc1ab606da3a7558a0e2fff1c96"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_@rollup_rollup-linux-x64-gnu@4.60.3/0-LICENSE.md",
+        "url": "https://raw.githubusercontent.com/rollup/rollup/b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297/LICENSE.md",
+        "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8"
+      },
+      {
+        "file": "licenses/dependencies/npm_studio_@rollup_rollup-linux-x64-gnu@4.60.3/1-LICENSE-CORE.md",
+        "url": "https://raw.githubusercontent.com/rollup/rollup/b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297/LICENSE-CORE.md",
+        "sha256": "9dff12bb776f199482bc21fb2aba9615032c0403d19cfd1fa0bf101a9379b146"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:@rollup/rollup-linux-x64-musl@4.60.3",
+    "repository": "rollup/rollup",
+    "revision": "b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/rollup/rollup/b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297/npm/linux-x64-musl/package.json",
+      "sha256": "c36c29cee9c88a3a46c8183e24464111acd852beff9f1c1eee3634a4251f01a9"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_@rollup_rollup-linux-x64-musl@4.60.3/0-LICENSE.md",
+        "url": "https://raw.githubusercontent.com/rollup/rollup/b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297/LICENSE.md",
+        "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8"
+      },
+      {
+        "file": "licenses/dependencies/npm_studio_@rollup_rollup-linux-x64-musl@4.60.3/1-LICENSE-CORE.md",
+        "url": "https://raw.githubusercontent.com/rollup/rollup/b47bdabeccbb7aa1b1d4117f2f4a781a9f6de297/LICENSE-CORE.md",
+        "sha256": "9dff12bb776f199482bc21fb2aba9615032c0403d19cfd1fa0bf101a9379b146"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:app:@tokenizer/token@0.3.0",
+    "provenance": "lockfile integrity로 고정한 게시 패키지의 전체 README (MIT 저작권문 포함)",
+    "lockfile": "package-lock.json",
+    "integrity": "sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==",
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_app_@tokenizer_token@0.3.0/0-README.md",
+        "url": "https://registry.npmjs.org/@tokenizer/token/-/token-0.3.0.tgz",
+        "sha256": "a88c936c259cc261d5b37a2433735e9819e01f824bdc26e644d46ccd3055c8d7"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:app:agent-base@6.0.2",
+    "provenance": "lockfile integrity로 고정한 게시 패키지의 전체 README (MIT 저작권문 포함)",
+    "lockfile": "package-lock.json",
+    "integrity": "sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==",
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_app_agent-base@6.0.2/0-README.md",
+        "url": "https://registry.npmjs.org/agent-base/-/agent-base-6.0.2.tgz",
+        "sha256": "f1425c3b72330fe4fb2aa5a2fb152e939bdf534692a32b5f0b38f74147b98556"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:app:data-uri-to-buffer@4.0.1",
+    "provenance": "lockfile integrity로 고정한 게시 패키지의 전체 README (MIT 저작권문 포함)",
+    "lockfile": "package-lock.json",
+    "integrity": "sha512-0R9ikRb668HB7QDxT1vkpuUBtqc53YyAwMwGeUFKRojY/NWKvdZ+9UYtRfGmhqNbRkTSVpMbmyhXipFFv2cb/A==",
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_app_data-uri-to-buffer@4.0.1/0-README.md",
+        "url": "https://registry.npmjs.org/data-uri-to-buffer/-/data-uri-to-buffer-4.0.1.tgz",
+        "sha256": "a7cc4332acfa1f9b6530e01aac77fefe74f2efa32579215fddaa473013f9a25c"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:app:https-proxy-agent@5.0.1",
+    "provenance": "lockfile integrity로 고정한 게시 패키지의 전체 README (MIT 저작권문 포함)",
+    "lockfile": "package-lock.json",
+    "integrity": "sha512-dFcAjpTQFgoLMzC2VwU+C/CbS7uRL0lWmxDITmqm7C+7F0Odmj6s9l6alZc6AELXhrnggM2CeWSXHGOdX2YtwA==",
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_app_https-proxy-agent@5.0.1/0-README.md",
+        "url": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-5.0.1.tgz",
+        "sha256": "32f0856d2c43df7d05cca960fdee84e1e38ab545bd7b2186433dfa41aa90a712"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:is-module@1.0.0",
+    "provenance": "lockfile integrity로 고정한 게시 패키지의 전체 README (MIT 저작권문 포함)",
+    "lockfile": ".upstream/build-source/rhwp-studio/package-lock.json",
+    "integrity": "sha512-51ypPSPCoTEIN9dy5Oy+h4pShgJmPCygKfyRCISBI+JoWT/2oJvK8QPxmwv7b/p239jXrm9M1mlQbyKJ5A152g==",
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_is-module@1.0.0/0-README.md",
+        "url": "https://registry.npmjs.org/is-module/-/is-module-1.0.0.tgz",
+        "sha256": "17259ca2b9369bd675251b0e2a882f59d7d40fd11caba850bdd2307f29fd34b1"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:@rolldown/binding-linux-x64-gnu@1.2.11",
+    "repository": "rolldown/rolldown",
+    "revision": "8df421985114ecfaf52cce038d4a5a6ea8c05408",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/rolldown/rolldown/8df421985114ecfaf52cce038d4a5a6ea8c05408/packages/rolldown/package.json",
+      "sha256": "f90f5c3c8e101091e72997e21a6805db9d69cddc5fce7b9ed07a8df6409130c1"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_@rolldown_binding-linux-x64-gnu@1.2.11/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/rolldown/rolldown/8df421985114ecfaf52cce038d4a5a6ea8c05408/LICENSE",
+        "sha256": "23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734"
+      },
+      {
+        "file": "licenses/dependencies/npm_studio_@rolldown_binding-linux-x64-gnu@1.2.11/1-THIRD-PARTY-LICENSE",
+        "url": "https://raw.githubusercontent.com/rolldown/rolldown/8df421985114ecfaf52cce038d4a5a6ea8c05408/THIRD-PARTY-LICENSE",
+        "sha256": "a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:filelist@1.0.6",
+    "repository": "mde/filelist",
+    "revision": "7032f94d04ad905b4f32b92d2278785859e1d55f",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/mde/filelist/7032f94d04ad905b4f32b92d2278785859e1d55f/package.json",
+      "sha256": "eac5bb1401d225696f74ade3e216b771f458690b0bb82de68eac8880f4272a75"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_filelist@1.0.6/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/mde/filelist/7032f94d04ad905b4f32b92d2278785859e1d55f/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:is-regexp@1.0.0",
+    "repository": "sindresorhus/is-regexp",
+    "revision": "ccbe7faf479d3abc4c958df1cf94898f902c2dc4",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/sindresorhus/is-regexp/ccbe7faf479d3abc4c958df1cf94898f902c2dc4/package.json",
+      "sha256": "e0b767237cd606746364d6211dc1ea7a3aa35adfd3bd60169a0a271edbe3d52f"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_is-regexp@1.0.0/0-license",
+        "url": "https://raw.githubusercontent.com/sindresorhus/is-regexp/ccbe7faf479d3abc4c958df1cf94898f902c2dc4/license",
+        "sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:studio:jake@10.9.4",
+    "repository": "jakejs/jake",
+    "revision": "28a9960b506d3259dd2f708ea9bc82f615be91b5",
+    "provenance": "게시 gitHead 또는 정확 릴리스 tag를 commit으로 고정하고 모노레포 manifest/상위 optionalDependencies 대조",
+    "sourceManifest": {
+      "url": "https://raw.githubusercontent.com/jakejs/jake/28a9960b506d3259dd2f708ea9bc82f615be91b5/package.json",
+      "sha256": "96fd372f49f294e7ca4bbe3cb578046dd45b3542801b1337ece092363d5d89e3"
+    },
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_studio_jake@10.9.4/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/jakejs/jake/28a9960b506d3259dd2f708ea9bc82f615be91b5/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ]
+  },
+  {
+    "bomRef": "npm:app:byte-length@1.0.2",
+    "repository": "DylanPiercey/byte-length",
+    "revision": "ac43901684c5abb621c2e92c8268c47394841cc9",
+    "provenance": "SPDX MIT 선언·author 원본 보존 + 표준 허가 본문 (저작권 연도 생성 없음)",
+    "licenseTextSource": "https://opensource.org/license/mit",
+    "files": [
+      {
+        "file": "licenses/dependencies/npm_app_byte-length@1.0.2/0-package.json",
+        "url": "https://raw.githubusercontent.com/DylanPiercey/byte-length/ac43901684c5abb621c2e92c8268c47394841cc9/package.json",
+        "sha256": "d16adb279ebb7b6b7efdd981a48f599cc7868839100dd5b6061ed61154c53761"
+      },
+      {
+        "file": "licenses/dependencies/npm_app_byte-length@1.0.2/1-MIT-PERMISSION.txt",
+        "url": "https://opensource.org/license/mit",
+        "sha256": "84e2c5b68e54804a779922d592cbb4b06d88b9b66a905b261225d47d01cc62fe"
+      }
+    ]
+  },
+  {
+    "bomRef": "cargo:batch-convert@0.1.0",
+    "repository": "edwardkim/rhwp",
+    "revision": "1a76570e833917d15817415a53c09ad61ab3203f",
+    "provenance": "개별 Cargo license 필드는 없으며 별도 라이선스 없는 RHWP 저장소 내부 코드에 root MIT 적용. native/개발 도구이며 브라우저 런타임 구성요소가 아님.",
+    "files": [
+      {
+        "file": "licenses/dependencies/cargo_batch-convert@0.1.0/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/edwardkim/rhwp/1a76570e833917d15817415a53c09ad61ab3203f/LICENSE",
+        "sha256": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b"
+      },
+      {
+        "file": "licenses/dependencies/cargo_batch-convert@0.1.0/1-Cargo.toml",
+        "url": "https://raw.githubusercontent.com/edwardkim/rhwp/1a76570e833917d15817415a53c09ad61ab3203f/tools/batch-convert/Cargo.toml",
+        "sha256": "11f65338aef18a329446f451465c106a3fb21f5038c3668ee419941594ce4431"
+      }
+    ]
+  },
+  {
+    "bomRef": "cargo:rhwp-native-ffi@0.1.0",
+    "repository": "edwardkim/rhwp",
+    "revision": "1a76570e833917d15817415a53c09ad61ab3203f",
+    "provenance": "개별 Cargo license 필드는 없으며 별도 라이선스 없는 RHWP 저장소 내부 코드에 root MIT 적용. native/개발 도구이며 브라우저 런타임 구성요소가 아님.",
+    "files": [
+      {
+        "file": "licenses/dependencies/cargo_rhwp-native-ffi@0.1.0/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/edwardkim/rhwp/1a76570e833917d15817415a53c09ad61ab3203f/LICENSE",
+        "sha256": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b"
+      },
+      {
+        "file": "licenses/dependencies/cargo_rhwp-native-ffi@0.1.0/1-Cargo.toml",
+        "url": "https://raw.githubusercontent.com/edwardkim/rhwp/1a76570e833917d15817415a53c09ad61ab3203f/bindings/Native/Cargo.toml",
+        "sha256": "2a3fc636d9f2945df2d470e0bb7278e05353b192e90689e774a626c111d68103"
+      }
+    ]
+  },
+  {
+    "bomRef": "cargo:rhwp-subsecond@0.0.0",
+    "repository": "edwardkim/rhwp",
+    "revision": "1a76570e833917d15817415a53c09ad61ab3203f",
+    "provenance": "개별 Cargo license 필드는 없으며 별도 라이선스 없는 RHWP 저장소 내부 코드에 root MIT 적용. native/개발 도구이며 브라우저 런타임 구성요소가 아님.",
+    "files": [
+      {
+        "file": "licenses/dependencies/cargo_rhwp-subsecond@0.0.0/0-LICENSE",
+        "url": "https://raw.githubusercontent.com/edwardkim/rhwp/1a76570e833917d15817415a53c09ad61ab3203f/LICENSE",
+        "sha256": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b"
+      },
+      {
+        "file": "licenses/dependencies/cargo_rhwp-subsecond@0.0.0/1-Cargo.toml",
+        "url": "https://raw.githubusercontent.com/edwardkim/rhwp/1a76570e833917d15817415a53c09ad61ab3203f/tools/rhwp-subsecond/Cargo.toml",
+        "sha256": "17206fb1d5ebdc4795ad056206324b06b91f4db6f408bf012fecb6b05a2b09d0"
+      }
+    ]
   }
 ]

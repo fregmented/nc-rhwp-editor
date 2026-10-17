@@ -1,0 +1,772 @@
+{
+  "name": "canvaskit-wasm",
+  "version": "0.42.0",
+  "revision": "e2def78fa232884d4aedcf3ad92d4a0dd673b898",
+  "provenance": "npm 0.42.0 gitHead; DEPS 커밋과 compile.sh/BUILD.gn 보존. 링크 최적화 후 최소 목록이 아닌 보수적 상한 집합.",
+  "components": [
+    {
+      "name": "skcms",
+      "repository": "https://github.com/google/skia",
+      "revision": "e2def78fa232884d4aedcf3ad92d4a0dd673b898",
+      "scope": "고정 Skia 내부 별도 라이선스 코드",
+      "noticeDirectory": "licenses/canvaskit/skia/modules/skcms"
+    },
+    {
+      "name": "etc1",
+      "repository": "https://github.com/google/skia",
+      "revision": "e2def78fa232884d4aedcf3ad92d4a0dd673b898",
+      "scope": "고정 Skia 내부 별도 라이선스 코드",
+      "noticeDirectory": "licenses/canvaskit/skia/third_party/etc1"
+    },
+    {
+      "name": "brotli",
+      "repository": "https://skia.googlesource.com/external/github.com/google/brotli.git",
+      "revision": "6d03dfbedda1615c4cba1211f8d81735575209c8",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "freetype",
+      "repository": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git",
+      "revision": "264b5fbf5b912b39f98d038bf75d39be0a73f21b",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "harfbuzz",
+      "repository": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "icu",
+      "repository": "https://chromium.googlesource.com/chromium/deps/icu.git",
+      "revision": "d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "libjpeg-turbo",
+      "repository": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git",
+      "revision": "e14cbfaa85529d47f9f55b0f104a579c1061f9ad",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "libpng",
+      "repository": "https://skia.googlesource.com/third_party/libpng.git",
+      "revision": "d5515b5b8be3901aac04e5bd8bd5c89f287bcd33",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "libwebp",
+      "repository": "https://chromium.googlesource.com/webm/libwebp.git",
+      "revision": "845d5476a866141ba35ac133f856fa62f0b7445f",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "wuffs",
+      "repository": "https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git",
+      "revision": "e3f919ccfe3ef542cfc983a82146070258fb57f8",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "zlib",
+      "repository": "https://chromium.googlesource.com/chromium/src/third_party/zlib",
+      "revision": "646b7f569718921d7d4b5b8e22572ff6c76f2596",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "expat",
+      "repository": "https://chromium.googlesource.com/external/github.com/libexpat/libexpat.git",
+      "revision": "6154446fccefbf3ca644894f598969113b0c7bcd",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "highway",
+      "repository": "https://chromium.googlesource.com/external/github.com/google/highway.git",
+      "revision": "457c891775a7397bdb0376bb1031e6e027af1c48",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "delaunator-cpp",
+      "repository": "https://skia.googlesource.com/external/github.com/skia-dev/delaunator-cpp.git",
+      "revision": "98305ef6c4e862f7d48df9cc647b690d796fec68",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "opengl-registry",
+      "repository": "https://skia.googlesource.com/external/github.com/KhronosGroup/OpenGL-Registry",
+      "revision": "14b80ebeab022b2c78f84a573f01028c96075553",
+      "scope": "DEPS의 Khronos 헤더 원문 내 저작권·허가 본문"
+    },
+    {
+      "name": "egl-registry",
+      "repository": "https://skia.googlesource.com/external/github.com/KhronosGroup/EGL-Registry",
+      "revision": "b055c9b483e70ecd57b3cf7204db21f5a06f9ffe",
+      "scope": "DEPS의 Khronos 헤더 원문 내 저작권·허가 본문"
+    },
+    {
+      "name": "partition_alloc",
+      "repository": "https://chromium.googlesource.com/chromium/src/base/allocator/partition_allocator.git",
+      "revision": "03cc513177b4340bee3dbfd46f6dd5fdded43b79",
+      "scope": "CanvasKit 고정 DEPS와 기본/full WebGL 빌드의 보수적 고지 집합"
+    },
+    {
+      "name": "emscripten-runtime",
+      "repository": "emscripten-core/emscripten",
+      "revision": "8dc91db45bf96c174531006839472a3924d105aa",
+      "version": "4.0.7",
+      "scope": "Skia bin/activate-emsdk 지정 버전; system/lib 고지 전체 상한 집합"
+    }
+  ],
+  "files": [
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/DEPS",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/DEPS",
+      "sha256": "2b5dc93b229ae782d82f42e0c5d0eb6c810285bd8ae65196badee3364f1687db",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/LICENSE",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/LICENSE",
+      "sha256": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd",
+      "kind": "notice"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/modules/canvaskit/compile.sh",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/compile.sh",
+      "sha256": "8b88398fd494e3d2ff6049df97e5f4d3f687dd21b7872ec39034ad6f23120bb5",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/modules/canvaskit/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/BUILD.gn",
+      "sha256": "8cb2d97839b0c4b62386706b3c4b52d54e06d0ff610569f162d5682a12f86b6e",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/modules/canvaskit/npm_build/package.json",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/npm_build/package.json",
+      "sha256": "6526a853e9feec1322ba5a6708676878114a9ae2ec60e789586df6cf2f32ac84",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/bin/activate-emsdk",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/bin/activate-emsdk",
+      "sha256": "8c77efe2b3faf20c95d847ad5a45dbf98b0e7aaa0931d44a86c9318121f975a8",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/gn/skia.gni",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/gn/skia.gni",
+      "sha256": "68b0247d3904ee92f0f23ec11624096b763595e23d969a80a16d41356f85bc13",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/BUILD.gn",
+      "sha256": "a15edb85032a902e9375c63928e36eee9458671fafcf8cac7ae2ad7df7515dd0",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/modules/canvaskit/fonts/README.md",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/fonts/README.md",
+      "sha256": "43d5a94fa2c5804569f9ed9db1db1b8ea27294f871f29b9328b39602f280b54d",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/modules/skcms/LICENSE",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/skcms/LICENSE",
+      "sha256": "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36",
+      "kind": "notice"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/etc1/LICENSE",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/etc1/LICENSE",
+      "sha256": "5366e97b4478f15a1e2fd7e6094337426597df28de50cd9fed3f2e7e87f1229e",
+      "kind": "notice"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/harfbuzz/LICENSE",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/harfbuzz/LICENSE",
+      "sha256": "cca48bacd6e7ed63f00b42a346bcc8549a460b41efe75d93db350fc882f54dca",
+      "kind": "notice"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/wuffs/LICENSE",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/wuffs/LICENSE",
+      "sha256": "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36",
+      "kind": "notice"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/brotli/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/brotli/BUILD.gn",
+      "sha256": "e1d8dd0a07aa7361ee23a34f938c8af8773b42100cc11f3f49fd19f9dbf7f91d",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/freetype2/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/freetype2/BUILD.gn",
+      "sha256": "cfa21c0467ee264bd3177262cc476562fb8d26079a698aaa9fc003cace2b1645",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/harfbuzz/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/harfbuzz/BUILD.gn",
+      "sha256": "cb22474a32a1254284c1c03039495bfa92c3b2db91e0d85c3f77e011455b5a59",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/icu/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/icu/BUILD.gn",
+      "sha256": "4ca7d596b0878561eb7564117a89334a74ee7b057305b1e5edff66a8063a56aa",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/libjpeg-turbo/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/libjpeg-turbo/BUILD.gn",
+      "sha256": "290672c8b233294affac75bee1405fb446031f12614ed875845a09dcfd8bffd3",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/libpng/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/libpng/BUILD.gn",
+      "sha256": "679e8ed77b88bafa087f90e2735748077ac8f845209962fe2fcac822621e9d35",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/libwebp/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/libwebp/BUILD.gn",
+      "sha256": "10ade0a4ea86ad8a2b2543e3751f14de195e039aa10ad1d80b1b703e36ddda66",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/wuffs/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/wuffs/BUILD.gn",
+      "sha256": "45b1ac75fe1d40d97c71c756ffc5c8aba18043aa091fb52e90717b071fd12915",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/third_party/zlib/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/third_party/zlib/BUILD.gn",
+      "sha256": "7f8accc36d1f560553ad4eb0d0383816ee3b317830ff455c42d85ffe3f7e82b6",
+      "kind": "evidence"
+    },
+    {
+      "component": "skia",
+      "file": "licenses/canvaskit/skia/src/partition_alloc/BUILD.gn",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/src/partition_alloc/BUILD.gn",
+      "sha256": "6a567fe58dea0e12c5d83c791eeecf7835f3c595d27ff2cfbfef5bd9576afee7",
+      "kind": "evidence"
+    },
+    {
+      "component": "brotli",
+      "file": "licenses/canvaskit/brotli/LICENSE",
+      "url": "https://skia.googlesource.com/external/github.com/google/brotli.git/+/6d03dfbedda1615c4cba1211f8d81735575209c8/LICENSE?format=TEXT",
+      "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+      "kind": "notice"
+    },
+    {
+      "component": "brotli",
+      "file": "licenses/canvaskit/brotli/README",
+      "url": "https://skia.googlesource.com/external/github.com/google/brotli.git/+/6d03dfbedda1615c4cba1211f8d81735575209c8/README?format=TEXT",
+      "sha256": "9ff23b73c67d1792eccd841ddcf3aa574f206126defd881ad194ec15b7e3c4e6",
+      "kind": "notice"
+    },
+    {
+      "component": "brotli",
+      "file": "licenses/canvaskit/brotli/README.md",
+      "url": "https://skia.googlesource.com/external/github.com/google/brotli.git/+/6d03dfbedda1615c4cba1211f8d81735575209c8/README.md?format=TEXT",
+      "sha256": "176852fe347209318cd310ccf12767fac8660802cc1806785d301c7824215689",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/LICENSE.TXT",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/LICENSE.TXT?format=TEXT",
+      "sha256": "bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/README",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/README?format=TEXT",
+      "sha256": "e1cc7d381da9654eaefb3bfc0bf2ed7c295136934a1efacfe17eb68145420807",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/README.git",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/README.git?format=TEXT",
+      "sha256": "5363550be4248df5344a0d51b20d0c33bb6b767d15f4628b47a6f0947085c587",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/docs/FTL.TXT",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/docs/FTL.TXT?format=TEXT",
+      "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/bdf/README",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/bdf/README?format=TEXT",
+      "sha256": "7984455e7e5a9faba3797c8bf095fbe10cc846316b7320aff8c58402e22b82fe",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/pcf/README",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/pcf/README?format=TEXT",
+      "sha256": "18d9782898d9eac04476e2f744678137b2a889689ed3e923e052fc396a86f86b",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/base/fthash.c",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/base/fthash.c?format=TEXT",
+      "sha256": "693e5a54b3ce30140975a94a3369dbe706eb1f280c69e80da426d39cc45b94ef",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/include/freetype/internal/fthash.h",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/include/freetype/internal/fthash.h?format=TEXT",
+      "sha256": "023d88d49d29ecf3833db7717a3f7ae223c17ec2012bdb5bf33bb67abaf616c4",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/gzip/zlib.h",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/gzip/zlib.h?format=TEXT",
+      "sha256": "c86a25c27f74cb97b8fa07b175f479f063d5064ace9995b4684063643c81cf1b",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/autofit/ft-hb-ft.c",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/autofit/ft-hb-ft.c?format=TEXT",
+      "sha256": "84dd5ddff1cec222e1755b4962faf45836238dfa3a46854dabd969eb4e50f8be",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/autofit/ft-hb-decls.h",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/autofit/ft-hb-decls.h?format=TEXT",
+      "sha256": "ed05eec3b5657f98a0c106fa4aa2e5a4bc7f0864e5d34bd5989eee6d8b718bcf",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/autofit/ft-hb-types.h",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/autofit/ft-hb-types.h?format=TEXT",
+      "sha256": "f106bf7cc41f52cd70907266a74a293c57bc5f71285b01c36bf198ad8b1c6234",
+      "kind": "notice"
+    },
+    {
+      "component": "freetype",
+      "file": "licenses/canvaskit/freetype/src/autofit/hb-script-list.h",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/freetype2.git/+/264b5fbf5b912b39f98d038bf75d39be0a73f21b/src/autofit/hb-script-list.h?format=TEXT",
+      "sha256": "0627d9f6a59a8b09e562e8aeaf414300899308725350beeb50b62b8657399576",
+      "kind": "notice"
+    },
+    {
+      "component": "harfbuzz",
+      "file": "licenses/canvaskit/harfbuzz/AUTHORS",
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git/+/9cb1fee51069b206effb4736e443b038d230789d/AUTHORS?format=TEXT",
+      "sha256": "19bfe8f5ed100636cd24ab0c90a3f71c21d8b02d9ba00719447a0faab364d49f",
+      "kind": "notice"
+    },
+    {
+      "component": "harfbuzz",
+      "file": "licenses/canvaskit/harfbuzz/COPYING",
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git/+/9cb1fee51069b206effb4736e443b038d230789d/COPYING?format=TEXT",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+      "kind": "notice"
+    },
+    {
+      "component": "harfbuzz",
+      "file": "licenses/canvaskit/harfbuzz/README.md",
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git/+/9cb1fee51069b206effb4736e443b038d230789d/README.md?format=TEXT",
+      "sha256": "41c44ef72ae4c2ec29a2a9647716c53e978aabdc9a76b49bea86e4f3d6df8936",
+      "kind": "notice"
+    },
+    {
+      "component": "harfbuzz",
+      "file": "licenses/canvaskit/harfbuzz/README.mingw.md",
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git/+/9cb1fee51069b206effb4736e443b038d230789d/README.mingw.md?format=TEXT",
+      "sha256": "db0fe73a50e5470e861f2a52a5f0438f4d85d1496dd5bf4a172c847df9711f00",
+      "kind": "notice"
+    },
+    {
+      "component": "harfbuzz",
+      "file": "licenses/canvaskit/harfbuzz/README.python.md",
+      "url": "https://chromium.googlesource.com/external/github.com/harfbuzz/harfbuzz.git/+/9cb1fee51069b206effb4736e443b038d230789d/README.python.md?format=TEXT",
+      "sha256": "eec159f3bed5ce8ecb4c6ba0d9218466fe2be6b318c07cd09ee957bf4c5b267e",
+      "kind": "notice"
+    },
+    {
+      "component": "icu",
+      "file": "licenses/canvaskit/icu/LICENSE",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git/+/d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738/LICENSE?format=TEXT",
+      "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+      "kind": "notice"
+    },
+    {
+      "component": "icu",
+      "file": "licenses/canvaskit/icu/README.chromium",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git/+/d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738/README.chromium?format=TEXT",
+      "sha256": "37bf2933cb60d27fbf6d813238fa799dd0b8bf86558b572b6b0750a982b72bf8",
+      "kind": "notice"
+    },
+    {
+      "component": "icu",
+      "file": "licenses/canvaskit/icu/README.fuchsia",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git/+/d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738/README.fuchsia?format=TEXT",
+      "sha256": "902e7ca0559d1aa8a288171e78668996766b4b75cd7a1ca67779e66b18057659",
+      "kind": "notice"
+    },
+    {
+      "component": "icu",
+      "file": "licenses/canvaskit/icu/license.html",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git/+/d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738/license.html?format=TEXT",
+      "sha256": "c62d7697c03979f5056d28b338fafc7a1152820f7b379adf4a9d88cd37160f96",
+      "kind": "notice"
+    },
+    {
+      "component": "icu",
+      "file": "licenses/canvaskit/icu/readme.html",
+      "url": "https://chromium.googlesource.com/chromium/deps/icu.git/+/d578f2e8b7bd5938e21cfb6bf15c079e0aa5b738/readme.html?format=TEXT",
+      "sha256": "9769eb031213fb98d0b7df57d465c12baa80eee18ea1f64e8ae335c6e3c9f2b9",
+      "kind": "notice"
+    },
+    {
+      "component": "libjpeg-turbo",
+      "file": "licenses/canvaskit/libjpeg-turbo/LICENSE.md",
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git/+/e14cbfaa85529d47f9f55b0f104a579c1061f9ad/LICENSE.md?format=TEXT",
+      "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+      "kind": "notice"
+    },
+    {
+      "component": "libjpeg-turbo",
+      "file": "licenses/canvaskit/libjpeg-turbo/README.chromium",
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git/+/e14cbfaa85529d47f9f55b0f104a579c1061f9ad/README.chromium?format=TEXT",
+      "sha256": "7c064a8163041cef3d41727794c4deb97bd23354f065b471b9634405c494ff27",
+      "kind": "notice"
+    },
+    {
+      "component": "libjpeg-turbo",
+      "file": "licenses/canvaskit/libjpeg-turbo/README.ijg",
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git/+/e14cbfaa85529d47f9f55b0f104a579c1061f9ad/README.ijg?format=TEXT",
+      "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+      "kind": "notice"
+    },
+    {
+      "component": "libjpeg-turbo",
+      "file": "licenses/canvaskit/libjpeg-turbo/README.md",
+      "url": "https://chromium.googlesource.com/chromium/deps/libjpeg_turbo.git/+/e14cbfaa85529d47f9f55b0f104a579c1061f9ad/README.md?format=TEXT",
+      "sha256": "c553459fc4ea1f69526f0edf0c8ff6c4002fda5b76094abefabdc3de1ee62c10",
+      "kind": "notice"
+    },
+    {
+      "component": "libpng",
+      "file": "licenses/canvaskit/libpng/AUTHORS",
+      "url": "https://skia.googlesource.com/third_party/libpng.git/+/d5515b5b8be3901aac04e5bd8bd5c89f287bcd33/AUTHORS?format=TEXT",
+      "sha256": "0de66f4a30324ff320b82bc0a19364c90063ed8849c8ab7aac06095870591893",
+      "kind": "notice"
+    },
+    {
+      "component": "libpng",
+      "file": "licenses/canvaskit/libpng/LICENSE",
+      "url": "https://skia.googlesource.com/third_party/libpng.git/+/d5515b5b8be3901aac04e5bd8bd5c89f287bcd33/LICENSE?format=TEXT",
+      "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+      "kind": "notice"
+    },
+    {
+      "component": "libpng",
+      "file": "licenses/canvaskit/libpng/README",
+      "url": "https://skia.googlesource.com/third_party/libpng.git/+/d5515b5b8be3901aac04e5bd8bd5c89f287bcd33/README?format=TEXT",
+      "sha256": "a31ab03b9c50040fa6894e19a4968df64f3c7a3b118efe7bc24d2b4dd7b4c007",
+      "kind": "notice"
+    },
+    {
+      "component": "libpng",
+      "file": "licenses/canvaskit/libpng/png.h",
+      "url": "https://skia.googlesource.com/third_party/libpng.git/+/d5515b5b8be3901aac04e5bd8bd5c89f287bcd33/png.h?format=TEXT",
+      "sha256": "9aa9f218a18a3f22ee3d36fa440a8dcd6f88fb4808763e0a8efffd2bc55322ea",
+      "kind": "notice"
+    },
+    {
+      "component": "libwebp",
+      "file": "licenses/canvaskit/libwebp/AUTHORS",
+      "url": "https://chromium.googlesource.com/webm/libwebp.git/+/845d5476a866141ba35ac133f856fa62f0b7445f/AUTHORS?format=TEXT",
+      "sha256": "f9681940f35ab74858ac2717a511fa6237b67f65e99f457c21223e60a851c85a",
+      "kind": "notice"
+    },
+    {
+      "component": "libwebp",
+      "file": "licenses/canvaskit/libwebp/COPYING",
+      "url": "https://chromium.googlesource.com/webm/libwebp.git/+/845d5476a866141ba35ac133f856fa62f0b7445f/COPYING?format=TEXT",
+      "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "kind": "notice"
+    },
+    {
+      "component": "libwebp",
+      "file": "licenses/canvaskit/libwebp/README.md",
+      "url": "https://chromium.googlesource.com/webm/libwebp.git/+/845d5476a866141ba35ac133f856fa62f0b7445f/README.md?format=TEXT",
+      "sha256": "d9d2e5bf7e65eae6f55a49610d3cbf1f4d32bffaa8f0f5f017b82abd9c994183",
+      "kind": "notice"
+    },
+    {
+      "component": "wuffs",
+      "file": "licenses/canvaskit/wuffs/LICENSE",
+      "url": "https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git/+/e3f919ccfe3ef542cfc983a82146070258fb57f8/LICENSE?format=TEXT",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "kind": "notice"
+    },
+    {
+      "component": "wuffs",
+      "file": "licenses/canvaskit/wuffs/README.md",
+      "url": "https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git/+/e3f919ccfe3ef542cfc983a82146070258fb57f8/README.md?format=TEXT",
+      "sha256": "097d5255b32cdda56ac586cd0d6f56777aab413941f1a10e66f0411134514182",
+      "kind": "notice"
+    },
+    {
+      "component": "wuffs",
+      "file": "licenses/canvaskit/wuffs/release/c/wuffs-v0.3.c",
+      "url": "https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git/+/e3f919ccfe3ef542cfc983a82146070258fb57f8/release/c/wuffs-v0.3.c?format=TEXT",
+      "sha256": "ca10c422ebd4bf9f2cc469bafec4d5606eed3db0db7cbe21cb5232249ac0fe68",
+      "kind": "notice"
+    },
+    {
+      "component": "zlib",
+      "file": "licenses/canvaskit/zlib/LICENSE",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib/+/646b7f569718921d7d4b5b8e22572ff6c76f2596/LICENSE?format=TEXT",
+      "sha256": "e1cfcc55c325b3f78cf55df9664abaa066e2271dffe8213347d9fccdfbac8f2c",
+      "kind": "notice"
+    },
+    {
+      "component": "zlib",
+      "file": "licenses/canvaskit/zlib/README.chromium",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib/+/646b7f569718921d7d4b5b8e22572ff6c76f2596/README.chromium?format=TEXT",
+      "sha256": "fe9fe30ca3776e4ed9e2bdde015e0cb03f26f32c42640955d213de2df7ff8669",
+      "kind": "notice"
+    },
+    {
+      "component": "zlib",
+      "file": "licenses/canvaskit/zlib/zlib.h",
+      "url": "https://chromium.googlesource.com/chromium/src/third_party/zlib/+/646b7f569718921d7d4b5b8e22572ff6c76f2596/zlib.h?format=TEXT",
+      "sha256": "d6e12754edb0c019107c7560902c741eab10c15ced7e5f249e642b82c007c0bf",
+      "kind": "notice"
+    },
+    {
+      "component": "expat",
+      "file": "licenses/canvaskit/expat/COPYING",
+      "url": "https://chromium.googlesource.com/external/github.com/libexpat/libexpat.git/+/6154446fccefbf3ca644894f598969113b0c7bcd/COPYING?format=TEXT",
+      "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+      "kind": "notice"
+    },
+    {
+      "component": "expat",
+      "file": "licenses/canvaskit/expat/README.md",
+      "url": "https://chromium.googlesource.com/external/github.com/libexpat/libexpat.git/+/6154446fccefbf3ca644894f598969113b0c7bcd/README.md?format=TEXT",
+      "sha256": "9050593533f6aa6d49d95482e6ffbd0d3bf0a9f3c23ddbcff63f1c8d484d1bec",
+      "kind": "notice"
+    },
+    {
+      "component": "highway",
+      "file": "licenses/canvaskit/highway/LICENSE",
+      "url": "https://chromium.googlesource.com/external/github.com/google/highway.git/+/457c891775a7397bdb0376bb1031e6e027af1c48/LICENSE?format=TEXT",
+      "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+      "kind": "notice"
+    },
+    {
+      "component": "highway",
+      "file": "licenses/canvaskit/highway/LICENSE-BSD3",
+      "url": "https://chromium.googlesource.com/external/github.com/google/highway.git/+/457c891775a7397bdb0376bb1031e6e027af1c48/LICENSE-BSD3?format=TEXT",
+      "sha256": "d25e82e26acd42ca3ccc9993622631163425b869b9e16284226d534cff6470f2",
+      "kind": "notice"
+    },
+    {
+      "component": "highway",
+      "file": "licenses/canvaskit/highway/README.md",
+      "url": "https://chromium.googlesource.com/external/github.com/google/highway.git/+/457c891775a7397bdb0376bb1031e6e027af1c48/README.md?format=TEXT",
+      "sha256": "60f7fe186a0b5a035d911c962d7658de0258e2688b4393a2c1ae4709b4d59873",
+      "kind": "notice"
+    },
+    {
+      "component": "delaunator-cpp",
+      "file": "licenses/canvaskit/delaunator-cpp/LICENSE",
+      "url": "https://skia.googlesource.com/external/github.com/skia-dev/delaunator-cpp.git/+/98305ef6c4e862f7d48df9cc647b690d796fec68/LICENSE?format=TEXT",
+      "sha256": "af36016db273642282db69831cf591d1e1c3a6fa29935773236b5fd7ae17835f",
+      "kind": "notice"
+    },
+    {
+      "component": "delaunator-cpp",
+      "file": "licenses/canvaskit/delaunator-cpp/README.md",
+      "url": "https://skia.googlesource.com/external/github.com/skia-dev/delaunator-cpp.git/+/98305ef6c4e862f7d48df9cc647b690d796fec68/README.md?format=TEXT",
+      "sha256": "57752afce78fe420affc30b05addffabba4a9abfdef3f24dfc74bcb674f086ce",
+      "kind": "notice"
+    },
+    {
+      "component": "opengl-registry",
+      "file": "licenses/canvaskit/opengl-registry/api/GLES2/gl2.h",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/14b80ebeab022b2c78f84a573f01028c96075553/api/GLES2/gl2.h",
+      "sha256": "2a0868d65496bd4bf66dcf638cd29ee691c53a20238619318a672713c2942054",
+      "kind": "notice"
+    },
+    {
+      "component": "opengl-registry",
+      "file": "licenses/canvaskit/opengl-registry/api/GLES3/gl3.h",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/14b80ebeab022b2c78f84a573f01028c96075553/api/GLES3/gl3.h",
+      "sha256": "42febdca8bcbe534d9e24c6dbd85313382a3ab49a92ac2917f72228eb8679815",
+      "kind": "notice"
+    },
+    {
+      "component": "opengl-registry",
+      "file": "licenses/canvaskit/opengl-registry/api/GL/glcorearb.h",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/14b80ebeab022b2c78f84a573f01028c96075553/api/GL/glcorearb.h",
+      "sha256": "c81e4e321840d17dc27c3ecc192a2b8ff9fdfa1db4669ff5a1da2918ba564150",
+      "kind": "notice"
+    },
+    {
+      "component": "egl-registry",
+      "file": "licenses/canvaskit/egl-registry/api/EGL/egl.h",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/b055c9b483e70ecd57b3cf7204db21f5a06f9ffe/api/EGL/egl.h",
+      "sha256": "b9669499729432653659b99ec9e92f3defed9207c480ec7926024f424e693f9a",
+      "kind": "notice"
+    },
+    {
+      "component": "egl-registry",
+      "file": "licenses/canvaskit/egl-registry/api/EGL/eglext.h",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/b055c9b483e70ecd57b3cf7204db21f5a06f9ffe/api/EGL/eglext.h",
+      "sha256": "170fd4eca25392d5afff183e5bc2bae76b728a176ef7158350916b94eee0df4c",
+      "kind": "notice"
+    },
+    {
+      "component": "egl-registry",
+      "file": "licenses/canvaskit/egl-registry/api/KHR/khrplatform.h",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/b055c9b483e70ecd57b3cf7204db21f5a06f9ffe/api/KHR/khrplatform.h",
+      "sha256": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83",
+      "kind": "notice"
+    },
+    {
+      "component": "partition_alloc",
+      "file": "licenses/canvaskit/partition_alloc/source-commit.json",
+      "url": "https://chromium.googlesource.com/chromium/src/base/allocator/partition_allocator.git/+/03cc513177b4340bee3dbfd46f6dd5fdded43b79?format=JSON",
+      "sha256": "f708f74c524409d07c2b0a109a1ee6041c6ca512a4d739cab0ac74da27368eca",
+      "kind": "evidence"
+    },
+    {
+      "component": "partition_alloc",
+      "file": "licenses/canvaskit/partition_alloc/LICENSE",
+      "url": "https://chromium.googlesource.com/chromium/src/+/684217bd0672571af585e80822a44b860f06a65c/LICENSE?format=TEXT",
+      "sha256": "368cca1106be99d39ecd32a38d8305585d802a475effb66380b91ffc9bcf709b",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/AUTHORS",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/AUTHORS",
+      "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/LICENSE",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/LICENSE",
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/system/lib/compiler-rt/LICENSE.TXT",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/system/lib/compiler-rt/LICENSE.TXT",
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/system/lib/libc/musl/COPYRIGHT",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/system/lib/libc/musl/COPYRIGHT",
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/system/lib/libcxx/LICENSE.TXT",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/system/lib/libcxx/LICENSE.TXT",
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/system/lib/libcxxabi/LICENSE.TXT",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/system/lib/libcxxabi/LICENSE.TXT",
+      "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/system/lib/libunwind/LICENSE.TXT",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/system/lib/libunwind/LICENSE.TXT",
+      "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d",
+      "kind": "notice"
+    },
+    {
+      "component": "emscripten",
+      "file": "licenses/canvaskit/emscripten/system/lib/mimalloc/LICENSE",
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/8dc91db45bf96c174531006839472a3924d105aa/system/lib/mimalloc/LICENSE",
+      "sha256": "19c99805e7a44a34b297a75d1edea9985e300066dfc024d5c99d4236d4573b5d",
+      "kind": "notice"
+    },
+    {
+      "component": "NotoMono",
+      "file": "licenses/canvaskit/NotoMono-metadata.json",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/fonts/NotoMono-Regular.ttf",
+      "sha256": "b5cc42a9a25503e186c0b2781ca53e451e40ebcb135bafea09cd86449ebae301",
+      "kind": "font metadata/표준 OFL 본문; 이름 테이블의 저작권과 OFL 1.1 선언 대조"
+    },
+    {
+      "component": "NotoMono",
+      "file": "licenses/canvaskit/NotoMono-OFL.txt",
+      "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/fonts/NotoMono-Regular.ttf",
+      "sha256": "fc76f6f7850bfa6fdf8f8f1d717b91ad13dd6e6c4405508d330a81d169117839",
+      "kind": "font metadata/표준 OFL 본문; 이름 테이블의 저작권과 OFL 1.1 선언 대조"
+    }
+  ],
+  "binaries": [
+    {
+      "file": ".upstream/build-source/rhwp-studio/node_modules/canvaskit-wasm/bin/canvaskit.wasm",
+      "sha256": "25ebed8e60158c5854f8dc807b936daca21354f8bfb6a2231266b0a93812f301"
+    },
+    {
+      "file": ".upstream/build-source/rhwp-studio/node_modules/canvaskit-wasm/bin/full/canvaskit.wasm",
+      "sha256": "aca7fa6019f95d3de98d4a49ae60a3d66a09e9d5ca74091fbc369b9be959f959"
+    }
+  ],
+  "embeddedFont": {
+    "url": "https://raw.githubusercontent.com/google/skia/e2def78fa232884d4aedcf3ad92d4a0dd673b898/modules/canvaskit/fonts/NotoMono-Regular.ttf",
+    "sha256": "41fd7ccc82375e2a1e47f0cc2c941c14d7c99ba2f57cf69c9f738d07fb257686"
+  }
+}

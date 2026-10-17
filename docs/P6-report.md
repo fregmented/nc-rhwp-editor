@@ -1,7 +1,8 @@
 # P6 설치 패키지·회귀·운영 준비 보고서
 
 실행일: 2026-10-18 (Asia/Seoul). 기준 소스는 P5 `7d882fe` 이후의 작업 트리다.
-**판정: 부분 PASS / 운영 릴리스 게이트 미완료.** 시험 성공과 배포 고지 완료를 구분한다.
+**판정: 기술 시험·배포 고지 PASS / 추가 운영 릴리스 게이트 잔여.**
+고지 후속 보완은 [P6-notices.md](P6-notices.md)를 따른다.
 
 ## 변경 파일과 근거
 
@@ -93,7 +94,8 @@ CSP 위반, RHWP 자산 실패 응답과 서비스워커 등록은 0건이었다
 파일 수·크기·보수적 의존성 그래프 수·미확보 고지는 `artifacts/p6-package.json`에 남긴다.
 앱·Studio npm lock 전체, Cargo metadata 전체(미사용 native/build 항목 포함), 36개 폰트를
 CycloneDX 1.6 SBOM으로 기록한다. 실제 런타임 도달 그래프만의 SBOM은 아니다.
-이유 없이 누락을 통과시키지 않도록 `RELEASE-STATUS.json`에 미확보 고지를 명시한다.
+후속 고지 보완 이후에는 누락·원문 해시 불일치 시 패키징을 중단한다.
+`RELEASE-STATUS.json`에 고지 감사 결과와 후보 상태를 기록한다.
 
 원본 fixture는 읽기 전용으로 마운트하고 사용자 시험 폴더의 사본만 수정한다.
 패키지는 `.env`, 원본/비공개 문서, node_modules를 포함하지 않는다. 로그에는 문서 내용을
@@ -102,8 +104,8 @@ CycloneDX 1.6 SBOM으로 기록한다. 실제 런타임 도달 그래프만의 S
 
 ## 남은 게이트 / 다음 작업
 
-1. CanvasKit 내부 전이 고지와 일부 npm/Cargo의 개별 저작권문 대조.
-   현재 전체 그래프에는 빌드 전용·native 항목도 있어 런타임 범위 확정과 누락 해소가 필요하다.
+1. 고지 누락은 후속 보완에서 해소했다. 빌드 전용·native를 포함한 보수적 목록을
+   실제 최소 런타임 그래프로 축소하는 작업은 선택적 개선이다.
 2. Garage 단일 노드 외 AWS/MinIO 및 공유 DB/Redis·다중 NC 노드에서 같은 시나리오 재실행.
 3. 실제 디스크 고갈·worker 강제 종료 후 관리자 복구, 운영 규모 문서 메모리·시간 측정.
 4. PHP 8.3/8.4, 한컴 외관 비교, 원격 CI와 정식 서명·태그.
@@ -140,9 +142,10 @@ P6 runner를 재통과했다. 앱의 XML이나 업그레이드 성공을 추정�
 실행 후 배포 고지·SBOM·보고서를 보완해 후보를 다시 패키징했다. 실행 파일 76개의
 SHA-256이 시험한 후보와 동일함을 `artifacts/p6-final-verify.json`에서 확인했고,
 최종 4개 환경의 manifest·수명주기는 `artifacts/p6-final-*-lifecycle.log`에서 재통과했다.
-완성된 후보의 크기·파일 수와 803개 SBOM 항목은 `artifacts/p6-package.json`에 기록한다. 보수적인 전체
-그래프의 잔여 항목(미사용 build/native 범위도 포함)은 같은 JSON과
-패키지 `RELEASE-STATUS.json`에 공개한다. 패키지 SHA-256은 옆의 `.sha256` 파일을 따른다.
+당시 SBOM은 803개 항목이었다. 이후 [고지 보완](P6-notices.md)에서 CanvasKit 내부와 내장 폰트를
+추가하고 중복 npm ID를 정리했다. 최신 크기·파일 수·구성요소 수는 `artifacts/p6-package.json`,
+감사 결과는 `artifacts/p6-notice-package.json`과 패키지 `RELEASE-STATUS.json`을 따른다.
+패키지 SHA-256은 옆의 `.sha256` 파일을 따른다.
 
 이후 보고서 확정과 Git의 원문 고지 보존 속성만 보완했으며 앱 실행 파일은 바꾸지 않았다.
 원문 고지가 Git symlink인 경우 경로 한 줄을 고지로 배포하지 않고, 같은 Git revision의

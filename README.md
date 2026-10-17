@@ -246,8 +246,10 @@ Nextcloud 원본 저장 완료로 처리하지 않는다. 중요한 실문서는
 앱 소스는 [AGPL-3.0-or-later](LICENSE), RHWP는 [MIT](licenses/RHWP-MIT.txt)이다. RHWP의 라이선스 및
 서드파티 고지는 `upstream.lock.json`으로 원본 해시를 확인한다.
 P1 번들에는 업스트림 고지와 확보한 폰트 라이선스도 포함한다.
-배포 SBOM/수집한 개별 고지는 P6 설치 후보에 포함한다. 미확보 고지는 패키지의
-`RELEASE-STATUS.json`에 기록하며, 전체 고지 대조 완료 전에는 운영 릴리스가 아니다.
+배포 SBOM과 npm·Cargo·CanvasKit 내부 및 폰트 고지는 P6 설치 후보에 포함한다.
+[고지 안내](licenses/NOTICE.md)와 [검증 보고서](docs/P6-notices.md)에 원문 출처·선택한 대안 라이선스·
+고지 수집 범위를 기록한다. 패키징은 고지 누락·해시 불일치 시 실패하며,
+`RELEASE-STATUS.json`의 고지 완료와 운영 릴리스 상태를 구분한다.
 
 ## P6 설치 후보와 운영 준비
 

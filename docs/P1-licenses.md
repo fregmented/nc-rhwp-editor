@@ -17,8 +17,9 @@ P1의 빌드 변환은 이 네 이름을 번들 Noto Serif KR/Noto Sans KR로 �
 
 조사 범위는 자체 호스팅 PoC다. 업스트림의 목록은 Cafe24/Happiness를 무료 배포,
 나머지 대부분을 SIL OFL, Latin Modern Math를 GUST Font License로 분류한다.
-각 폰트의 전체 저작권문과 CanvasKit/전이 의존성의 완전한 SBOM·배포 고지 수집은
-P6 릴리스 게이트에 남긴다. 이 문서를 배포 라이선스 검토 완료로 해석하지 않는다.
+P1 당시 남긴 전체 저작권문·CanvasKit/전이 의존성 고지 수집은
+[P6 고지 보완](P6-notices.md)에서 보수적 전체 목록 기준으로 완료했다.
+최적화 후 실제 링크 코드만의 최소 SBOM은 별도 후속 개선이다.
 
 산출물별 SHA-256은 `artifacts/p1-bundle-sha256.json`에 기록한다.
 폰트 원본 해시는 고정 커밋 Git blob 및 `upstream.lock.json`의 P1 자산 목록으로 검증한다.

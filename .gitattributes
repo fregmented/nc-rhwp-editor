@@ -2,4 +2,6 @@
 *.hwp binary
 *.hwpx binary
 # 원문 고지의 SHA-256을 유지한다. 공백과 줄바꿈을 재작성하지 않는다.
-licenses/** -text -whitespace
+# 원문 Markdown의 ======= 제목 구분선을 충돌 마커로 오인하지 않는다.
+# 실제 원문 무결성은 sources.json의 SHA-256 검증으로 보장한다.
+licenses/** -text -whitespace conflict-marker-size=100

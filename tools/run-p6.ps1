@@ -14,6 +14,7 @@ try {
     }
     Invoke-P6Docker 'p6-tools' ($p6Compose + @('run', '--rm', 'node', 'sh', '-c', 'npm ci --prefix tools/p6 --no-audit --no-fund && node tools/p6/fetch-tools.mjs && npm run lint && npm run test:unit'))
     Invoke-P6Docker 'p6-cargo' ($p6Compose + @('run', '--rm', 'rust', 'sh', '-c', 'cargo metadata --locked --offline --format-version 1 > /workspace/artifacts/p6-cargo-metadata.json'))
+    Invoke-P6Docker 'p6-notice-tests' ($p6Compose + @('run', '--rm', 'node', 'node', '--test', 'tests/release/notices.test.mjs'))
     if (-not $SkipRegression) {
         & ./tools/run-p2.ps1 -SkipP1
         & ./tools/run-p3.ps1 -SkipP1
@@ -43,5 +44,5 @@ try {
     Invoke-P6Docker 'p6-e2e' ($p6Compose + @('run', '--rm', 'browser', 'node', 'tests/e2e/p6.mjs'))
     Invoke-P6Docker 'p6-s3-versions' ($p6Compose + @('exec', '-T', '-u', 'www-data', 'nextcloud-s3', 'php', '/p0-tests/p6.php', 'storage'))
     & ./tools/run-p6-garage.ps1
-    Write-Output '검사 통과. 패키지는 라이선스/운영 잔여 게이트가 있는 candidate이며 P6-report.md를 확인하세요.'
+    Write-Output '검사 통과. 패키지는 운영 잔여 게이트가 있는 candidate이며 P6-report.md를 확인하세요.'
 } finally { Pop-Location }

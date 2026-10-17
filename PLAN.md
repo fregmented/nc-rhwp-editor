@@ -3,7 +3,7 @@
 > 문서 버전: 0.1 / 2026-10-17  
 > 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
 > 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  
-> 상태: **P0~P5 로컬 Docker 검증 완료 / P6 설치 후보·전체 회귀·Garage Primary S3/프록시 검증 PASS / 배포 고지 게이트 미완료**
+> 상태: **P0~P5 로컬 Docker 검증 완료 / P6 설치 후보·전체 회귀·Garage Primary S3/프록시 검증 PASS / 배포 고지 보완 완료 / 추가 운영 게이트 잔여**
 > 실행 규칙: [AGENT.md](./AGENT.md)
 
 ## 1. 목적과 성공 정의
@@ -219,7 +219,7 @@ HWP/HWPX 사본 저장·새 ID 전환·자동저장·실패 중지·편집 포�
 **목표**: 일반 NC 35 인스턴스에 배포 가능한 상태로 만든다.
 
 - [x] P6-01 `appinfo/info.xml` 지원 버전·PHP 요구사항·앱 ID·라이선스 확정. NC 35, PHP 8.3~8.5, AGPL; 실행 PHP 8.5.10.
-- [~] P6-02 빌드 산출물/36개 폰트 고지/보수적 npm·Cargo SBOM·수집 고지를 후보에 포함. CanvasKit 내부 및 일부 의존성 개별 고지 대조 미완료.
+- [x] P6-02 빌드 산출물/36개 폰트 및 CanvasKit 내장 NotoMono 고지/보수적 npm·Cargo·CanvasKit SBOM 포함. 기존 누락 19건 해소, 원문·출처·해시 검증과 변조/누락/버전 변경 차단 적용. [고지 보완 보고서](docs/P6-notices.md).
 - [x] P6-03 PHPStan level 5·PHP 단위 6개·TS lint/typecheck/unit 13개·Playwright 및 최종 통합 runner PASS.
 - [x] P6-04 tar.gz 설치/개발 버전 업그레이드/비활성화/제거·재설치의 root/subdir/S3rver/Garage 4개 환경 PASS. 실제 이전 정식 릴리스 마이그레이션은 미검증.
 - [x] P6-05 로컬 및 독립 Primary S3 호환(Garage 2.4.1·보조 S3rver)에서 접근·잠금·저장·사본 생성·버전 bytes PASS. AWS/MinIO·다중 NC는 미검증.
@@ -236,7 +236,7 @@ HWP/HWPX 사본 저장·새 ID 전환·자동저장·실패 중지·편집 포�
 `0.0.1-candidate` tar.gz를 만들었다. Primary S3 호환 경로에서 NC Node 잠금·실패 후
 원본 복원·복구본 유지, versions bytes 조회와 HTTPS 프록시의 실제 편집·저장을 확인했다.
 S3rver CopyObject 키 디코딩은 시험 도구에서 보정했으며 실제 Garage에는 보정 없이 검증했다. AWS/MinIO·Redis/다중 NC·
-물리 장애·대용량 측정, 미확보 배포 고지 대조는 남아 있으며 정식 태그/서명은 발행하지 않았다.
+물리 장애·대용량 측정은 남아 있으며 정식 태그/서명은 발행하지 않았다. 배포 고지는 보수적 전체 목록 기준으로 보완했다.
 최종 `run-p6.ps1 -SkipP1 -SkipRegression`이 끝까지 통과했고 결과를 보고서에 기록했다.
 
 ### P7 — 선택적 후속 기능 (MVP 외)
