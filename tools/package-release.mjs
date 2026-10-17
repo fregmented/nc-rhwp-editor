@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, lstatSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, lstatSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -14,6 +14,11 @@ for (const record of JSON.parse(readFileSync('licenses/fonts/sources.json'))) {
 }
 const info = readFileSync('appinfo/info.xml', 'utf8')
 if (!info.includes(`<id>${pkg.name}</id>`) || !info.includes(`<version>${pkg.version}</version>`)) throw new Error('앱 ID/버전 불일치')
+if (pkg.license !== 'MIT' || JSON.parse(readFileSync('composer.json')).license !== pkg.license || !info.includes('<licence>mit</licence>')) throw new Error('앱 MIT 라이선스 선언 불일치')
+// 전체 Studio 재빌드 없이도 최종 앱 라이선스를 번들에 동기화한다.
+mkdirSync('js/studio/licenses', { recursive: true })
+rmSync('js/studio/licenses/APP-AGPL.txt', { force: true })
+cpSync('LICENSE', 'js/studio/licenses/APP-MIT.txt')
 for (const path of ['js/editor.js', 'js/files.js', 'templates/studio.php', 'js/studio/assets', 'artifacts/p6-cargo-metadata.json']) {
   if (!existsSync(path)) throw new Error(`패키지 입력 누락: ${path}`)
 }
@@ -102,7 +107,7 @@ for (const component of components) {
 components=[...unique.values()]
 const blockers = missing.map(label => `개별 고지 미확보: ${label}`)
 if(blockers.length) throw new Error(`미확보 고지로 패키징 중단: ${blockers.join('; ')}`)
-const sbom = { bomFormat: 'CycloneDX', specVersion: '1.6', version: 1, metadata: { component: { type: 'application', name: pkg.name, version: pkg.version, licenses: [{ license: { id: 'AGPL-3.0-or-later' } }] } }, components }
+const sbom = { bomFormat: 'CycloneDX', specVersion: '1.6', version: 1, metadata: { component: { type: 'application', name: pkg.name, version: pkg.version, licenses: [{ license: { id: pkg.license } }] } }, components }
 writeFileSync(`${app}/SBOM.cdx.json`, JSON.stringify(sbom, null, 2) + '\n')
 writeFileSync(`${app}/RELEASE-STATUS.json`, JSON.stringify({ status: 'candidate-not-for-production', noticeStatus:'complete-conservative-inventory', noticeAudit, blockers, operationalReview:'docs/P6-release-checklist.md', toolchain: { node: process.version }, sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), sourceDirty: execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() !== '' }, null, 2) + '\n')
 const hashes = {}

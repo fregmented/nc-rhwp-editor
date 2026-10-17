@@ -1,6 +1,6 @@
 # 서드파티 고지
 
-앱은 AGPL-3.0-or-later이며 RHWP SDK/Studio/엔진은 고정 커밋의 MIT 라이선스로 제공한다.
+앱은 MIT이며 RHWP SDK/Studio/엔진은 고정 커밋의 MIT 라이선스로 제공한다.
 원문은 루트 `LICENSE`, `licenses/RHWP-MIT.txt`, 각 하위 디렉터리에 있다.
 `SBOM.cdx.json`은 설치한 npm 그래프와 Cargo lock 그래프를 보수적으로 포함한다.
 빌드 전용·native 도구를 포함하므로 목록의 모든 코드가 브라우저에 링크되었다는 뜻은 아니다.

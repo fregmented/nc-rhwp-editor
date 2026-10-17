@@ -7,7 +7,7 @@
 ## 변경 파일과 근거
 
 - `appinfo/info.xml`, `composer.json`: NC 35, 앱 ID `nc-rhwp-editor`, PHP 8.3~8.5,
-  AGPL 선언을 맞췄다. 실제 실행 PHP는 8.5.10이다.
+  MIT 선언을 맞췄다. 실제 실행 PHP는 8.5.10이다.
 - `tools/package-release.mjs`: 명시적 파일 목록으로 tar.gz 후보를 만들고 소스·빌드 스크립트,
   SBOM·고지·전체 파일 SHA-256·패키지 SHA-256을 넣는다. 비공개 입력·환경 파일은 제외한다.
   대응 소스/시험 코드는 `SOURCE.tar.gz`로 제공하고 실행 가능한 시험 PHP가 앱 웹 경로에

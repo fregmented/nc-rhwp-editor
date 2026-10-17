@@ -18,6 +18,12 @@ const sourceFiles=execFileSync('tar',['-tzf',`${app}/SOURCE.tar.gz`],{encoding:'
 assert.ok(!sourceFiles.some(p=>/(^|\/)(\.env|node_modules|private-manifest\.json)(\/|$)/.test(p)),'대응 소스의 비배포 입력')
 assert.ok(!existsSync(`${app}/source`),'시험 소스는 압축 상태로만 배포')
 const sbom=JSON.parse(readFileSync(`${app}/SBOM.cdx.json`))
+assert.equal(sbom.metadata.component.licenses[0].license.id,'MIT')
+assert.equal(JSON.parse(readFileSync(`${app}/composer.json`)).license,'MIT')
+assert.match(readFileSync(`${app}/appinfo/info.xml`,'utf8'),/<licence>mit<\/licence>/)
+assert.match(readFileSync(`${app}/LICENSE`,'utf8'),/^MIT License/)
+assert.equal(sha(readFileSync(`${app}/LICENSE`)),sha(readFileSync(`${app}/js/studio/licenses/APP-MIT.txt`)))
+assert.ok(!existsSync(`${app}/js/studio/licenses/APP-AGPL.txt`),'폐기한 앱 AGPL 고지 잔존')
 const ids=new Set()
 for(const c of sbom.components) {
  assert.ok(!ids.has(c['bom-ref']),`중복 SBOM id: ${c['bom-ref']}`);ids.add(c['bom-ref'])
@@ -32,7 +38,9 @@ for(const c of sbom.components) {
   for(const f of props['rhwp:notice-files'].split(',')) assert.ok(existsSync(`${app}/${dir}${f}`),`${c.name}: ${f}`)
  }
 }
-const runtime=rows=>Object.fromEntries(rows.filter(([p])=>/^(appinfo|lib|templates|css|js)\//.test(p)))
+// MIT 전환으로 의도적으로 변경한 앱 메타데이터/고지만 비교에서 제외한다.
+// 모든 PHP/JS/WASM/폰트 등 실행 자산은 기존 기능 시험본과 계속 대조한다.
+const runtime=rows=>Object.fromEntries(rows.filter(([p])=>/^(appinfo|lib|templates|css|js)\//.test(p) && p!=='appinfo/info.xml' && !/^js\/studio\/licenses\/APP-(AGPL|MIT)\.txt$/.test(p)))
 const baseline=readFileSync('artifacts/p6-tested-runtime-manifest.sha256','utf8').trim().split('\n').map(s=>[s.slice(66),s.slice(0,64)])
 assert.deepEqual(runtime(manifest),runtime(baseline),'기존 기능 시험 이후 실행 파일 변경')
 const status=JSON.parse(readFileSync(`${app}/RELEASE-STATUS.json`))

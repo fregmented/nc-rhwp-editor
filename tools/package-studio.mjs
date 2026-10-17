@@ -11,7 +11,8 @@ mkdirSync(`${output}/licenses`, { recursive: true })
 for (const name of ['LICENSE', 'THIRD_PARTY_LICENSES.md']) {
   cpSync(`${upstream}/${name}`, `${output}/licenses/${name}`)
 }
-cpSync('LICENSE', `${output}/licenses/APP-AGPL.txt`)
+rmSync(`${output}/licenses/APP-AGPL.txt`, { force: true })
+cpSync('LICENSE', `${output}/licenses/APP-MIT.txt`)
 cpSync(`${upstream}/ttfs/opensource/NotoSansKR-OFL.txt`, `${output}/licenses/NotoSansKR-OFL.txt`)
 cpSync(`${upstream}/ttfs/redistributable/happiness-sans/HapinessSans_License.pdf`, `${output}/licenses/HappinessSans-License.pdf`)
 for (const name of readdirSync(`${output}/assets`).filter(name => name.endsWith('.css'))) {

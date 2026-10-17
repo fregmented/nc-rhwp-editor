@@ -1,7 +1,7 @@
 # P1 번들 및 라이선스 조사
 
 RHWP SDK/Studio/WASM은 `upstream.lock.json`의 MIT 소스에서 빌드한다.
-앱은 AGPL-3.0-or-later다. 빌드 산출물의 `js/studio/licenses/`에 RHWP MIT,
+앱은 MIT다. 빌드 산출물의 `js/studio/licenses/`에 RHWP MIT,
 업스트림 서드파티 목록, 앱 라이선스를 복사한다. npm/Cargo 의존성 버전은
 기존 lockfile을 유지한다. CanvasKit은 업스트림 npm lock의 자산이며 외부 CDN을 사용하지 않는다.
 

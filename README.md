@@ -243,7 +243,7 @@ Nextcloud 원본 저장 완료로 처리하지 않는다. 중요한 실문서는
 
 ## 라이선스
 
-앱 소스는 [AGPL-3.0-or-later](LICENSE), RHWP는 [MIT](licenses/RHWP-MIT.txt)이다. RHWP의 라이선스 및
+앱 소스는 [MIT](LICENSE), RHWP는 [MIT](licenses/RHWP-MIT.txt)이다. RHWP의 라이선스 및
 서드파티 고지는 `upstream.lock.json`으로 원본 해시를 확인한다.
 P1 번들에는 업스트림 고지와 확보한 폰트 라이선스도 포함한다.
 배포 SBOM과 npm·Cargo·CanvasKit 내부 및 폰트 고지는 P6 설치 후보에 포함한다.

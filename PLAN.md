@@ -218,7 +218,7 @@ HWP/HWPX 사본 저장·새 ID 전환·자동저장·실패 중지·편집 포�
 
 **목표**: 일반 NC 35 인스턴스에 배포 가능한 상태로 만든다.
 
-- [x] P6-01 `appinfo/info.xml` 지원 버전·PHP 요구사항·앱 ID·라이선스 확정. NC 35, PHP 8.3~8.5, AGPL; 실행 PHP 8.5.10.
+- [x] P6-01 `appinfo/info.xml` 지원 버전·PHP 요구사항·앱 ID·라이선스 확정. NC 35, PHP 8.3~8.5, MIT; 실행 PHP 8.5.10.
 - [x] P6-02 빌드 산출물/36개 폰트 및 CanvasKit 내장 NotoMono 고지/보수적 npm·Cargo·CanvasKit SBOM 포함. 기존 누락 19건 해소, 원문·출처·해시 검증과 변조/누락/버전 변경 차단 적용. [고지 보완 보고서](docs/P6-notices.md).
 - [x] P6-03 PHPStan level 5·PHP 단위 6개·TS lint/typecheck/unit 13개·Playwright 및 최종 통합 runner PASS.
 - [x] P6-04 tar.gz 설치/개발 버전 업그레이드/비활성화/제거·재설치의 root/subdir/S3rver/Garage 4개 환경 PASS. 실제 이전 정식 릴리스 마이그레이션은 미검증.
@@ -238,6 +238,10 @@ HWP/HWPX 사본 저장·새 ID 전환·자동저장·실패 중지·편집 포�
 S3rver CopyObject 키 디코딩은 시험 도구에서 보정했으며 실제 Garage에는 보정 없이 검증했다. AWS/MinIO·Redis/다중 NC·
 물리 장애·대용량 측정은 남아 있으며 정식 태그/서명은 발행하지 않았다. 배포 고지는 보수적 전체 목록 기준으로 보완했다.
 최종 `run-p6.ps1 -SkipP1 -SkipRegression`이 끝까지 통과했고 결과를 보고서에 기록했다.
+
+**2026-10-18 라이선스 변경**: 사용자 요청으로 앱 자체를 MIT로 전환했다.
+LICENSE·Nextcloud/composer/npm 선언·앱 SBOM·Studio 앱 고지와 안내 문서를 맞췄다.
+서드파티 고지는 원문과 라이선스를 유지하며 Docker 패키지 검증에서 선언 일치와 이전 앱 AGPL 고지 제거를 확인한다.
 
 ### P7 — 선택적 후속 기능 (MVP 외)
 

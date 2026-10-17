@@ -54,3 +54,13 @@ Docker 원문 검증 및 변조·폰트 삭제·버전 변경 차단 4개 테스
 
 고지 완료 후에도 설치 후보 상태는 유지한다. 추가 운영 환경·규모 시험과 정식 서명·태그는
 [릴리스 체크리스트](P6-release-checklist.md)의 잔여 작업이다.
+
+## 앱 자체 MIT 전환
+
+2026-10-18 사용자 요청에 따라 앱 자체 LICENSE와 Nextcloud/composer/npm·SBOM 선언을 MIT로 바꿨다.
+Studio의 앱 고지는 APP-MIT.txt로 교체하고 APP-AGPL.txt를 제거한다. 서드파티 원문은 유지한다.
+Docker 패키지 검증으로 MIT 선언·전체 manifest·고지 경로·이전 앱 고지 제거를 확인한다.
+기존 기능 시험본과 비교할 때 의도적으로 바꾼 appinfo/info.xml 및 앱 라이선스 고지 2개만 제외하고,
+나머지 74개 실행 자산은 같은 SHA-256을 요구한다. 기능 E2E는 재실행하지 않는다.
+실행 결과 PASS: MIT 선언·고지 경로 816개·manifest 1,314개·실행 자산 74개 동일성 확인.
+검증 로그는 `artifacts/p6-mit-package.log`에 기록한다.

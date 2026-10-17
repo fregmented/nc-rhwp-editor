@@ -5,7 +5,7 @@
 - [x] 앱 ID/폴더 `nc-rhwp-editor`, NC 35, PHP 8.3~8.5 요구사항 일치
 - [x] 런타임 PHP 의존성 없음, JS/Studio/WASM/36 WOFF2 자체 호스팅
 - [x] 명시한 입력만 패키징; `.env`, 테스트 문서, `.git`, node_modules 제외
-- [x] 앱 소스·빌드 스크립트·lockfile, AGPL/MIT와 수집 고지 포함
+- [x] 앱 소스·빌드 스크립트·lockfile, 앱 MIT/RHWP MIT와 수집 고지 포함
 - [x] 보수적인 npm/Cargo 전체 그래프 및 폰트 SHA-256 SBOM 생성
 - [x] 보수적 전체 그래프의 개별 고지 누락 해소; 최소 런타임 그래프로의 축소는 후속 개선
 - [x] 36개 폰트 원문 포함; Cafe24 내장 저작권문·공식 배포 정책·OFL 원문 대조
