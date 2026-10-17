@@ -1,0 +1,259 @@
+<?php
+declare(strict_types=1);
+
+namespace OCA\Rhwp\Service;
+
+use OCP\Files\File;
+use OCP\Files\IAppData;
+use OCP\Files\IRootFolder;
+use OCP\Files\NotFoundException;
+use OCP\Files\Events\Node\BeforeNodeWrittenEvent;
+use OCP\Files\Events\Node\NodeWrittenEvent;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCP\IConfig;
+use OCP\IUserSession;
+use OCP\Lock\ILockingProvider;
+use Psr\Log\LoggerInterface;
+
+final class DocumentService {
+    public function __construct(
+        private IUserSession $session,
+        private IRootFolder $root,
+        private IConfig $config,
+        private ILockingProvider $locks,
+        private IAppData $appData,
+        private DocumentFormat $validator,
+        private LoggerInterface $logger,
+        private IEventDispatcher $events,
+    ) {}
+
+    private function file(int $id, bool $write = false): File {
+        $user = $this->session->getUser();
+        if ($user === null) { throw new ApiException(401, 'unauthenticated', '다시 로그인해 주세요.'); }
+        $folder = $this->root->getUserFolder($user->getUID());
+        $candidates = [];
+        foreach ($id > 0 ? $folder->getById($id) : [] as $node) {
+            if ($node instanceof File && $node->isReadable() && str_starts_with($node->getPath(), $folder->getPath() . '/')) {
+                $candidates[$node->getPath()] = $node;
+            }
+        }
+        // 같은 ID의 여러 공유 경로는 권한을 임의 합산하지 않고 모호한 요청으로 거절한다.
+        if (count($candidates) !== 1) { throw new ApiException(404, 'file_not_found', '접근 가능한 파일을 찾을 수 없습니다.'); }
+        $file = array_values($candidates)[0];
+        $this->format($file);
+        if ($write && !$file->isUpdateable()) { throw new ApiException(403, 'read_only', '읽기 전용 파일입니다.'); }
+        if ($file->getSize() > $this->limit()) { throw new ApiException(413, 'document_too_large', '서버 문서 크기 제한을 초과했습니다.'); }
+        return $file;
+    }
+
+    public function limit(): int {
+        $value = $this->config->getAppValue('rhwp', 'max_document_bytes', '16777216');
+        if (!ctype_digit($value) || (int)$value < 512 || (int)$value > 67108864) {
+            throw new ApiException(503, 'invalid_size_configuration', '관리자가 문서 크기 제한을 확인해야 합니다.');
+        }
+        return (int)$value;
+    }
+
+    private function format(File $file): string {
+        $format = strtolower(pathinfo($file->getName(), PATHINFO_EXTENSION));
+        $mime = strtolower($file->getMimeType());
+        $allowed = ['application/octet-stream', 'application/x-ole-storage', 'application/zip', 'application/x-hwp', 'application/haansofthwp', 'application/vnd.hancom.hwp', 'application/vnd.hancom.hwpx', 'application/hwp+zip'];
+        if (!in_array($format, ['hwp', 'hwpx'], true) || !in_array($mime, $allowed, true)) {
+            throw new ApiException(415, 'unsupported_format', 'HWP/HWPX 문서만 지원합니다.');
+        }
+        return $format;
+    }
+
+    private function etag(File $file): string {
+        $etag = $file->getEtag();
+        if ($etag === '' || preg_match('/["\x00-\x20\x7f]/', $etag)) { throw new ApiException(503, 'revision_unavailable', '파일 수정 토큰을 확인할 수 없습니다.'); }
+        return '"' . $etag . '"';
+    }
+
+    /** 제한 + 1바이트까지만 디스크 임시 파일에 복사한다. 호출자가 소유한다. */
+    public function stage($input) {
+        if (!is_resource($input)) { throw new ApiException(422, 'empty_document', '문서 바이트가 필요합니다.'); }
+        $memory = ini_parse_quantity(ini_get('memory_limit'));
+        if ($memory > 0 && $memory - memory_get_usage(true) < $this->limit() * 4 + 16777216) {
+            throw new ApiException(413, 'server_memory_limit', '서버 메모리 설정에 비해 문서 크기 제한이 큽니다.');
+        }
+        $temp = tmpfile();
+        if ($temp === false) { throw new ApiException(507, 'staging_failed', '임시 문서 공간이 부족합니다.'); }
+        try {
+            $count = stream_copy_to_stream($input, $temp, $this->limit() + 1);
+            if ($count === false) { throw new ApiException(500, 'read_failed', '문서를 읽을 수 없습니다.'); }
+            if ($count > $this->limit()) { throw new ApiException(413, 'document_too_large', '서버 문서 크기 제한을 초과했습니다.'); }
+            if ($count === 0) { throw new ApiException(422, 'empty_document', '빈 문서는 저장할 수 없습니다.'); }
+            rewind($temp);
+            return $temp;
+        } catch (\Throwable $e) { fclose($temp); throw $e; }
+    }
+
+    private function snapshot(File $file) {
+        $input = $file->fopen('rb');
+        if (!is_resource($input)) { throw new ApiException(500, 'read_failed', '문서를 읽을 수 없습니다.'); }
+        try { return $this->stage($input); } finally { fclose($input); }
+    }
+
+    private function valid($stream, File $file): bool {
+        return $this->validator->validate(stream_get_meta_data($stream)['uri'], $this->format($file));
+    }
+
+    private function metadata(File $file, bool $safe): array {
+        return ['fileId' => $file->getId(), 'name' => $file->getName(), 'format' => $this->format($file),
+            'size' => $file->getSize(), 'etag' => $this->etag($file), 'canRead' => true,
+            'canUpdate' => $file->isUpdateable() && !$file->isEncrypted() && $safe, 'maxDocumentBytes' => $this->limit()];
+    }
+
+    /** 동일 스냅샷의 ETag와 바이트를 반환해 읽는 동안 발생하는 수정도 차단한다. */
+    public function read(int $id, bool $content): array {
+        $file = $this->file($id);
+        $file->lock(ILockingProvider::LOCK_SHARED);
+        $temp = null;
+        try {
+            $file = $this->file($id);
+            $temp = $this->snapshot($file);
+            $meta = $this->metadata($file, $this->valid($temp, $file));
+            if ($content) { return [$meta, $temp]; }
+            fclose($temp); $temp = null;
+            return $meta;
+        } catch (\Throwable $e) {
+            if (is_resource($temp)) { fclose($temp); }
+            throw $e;
+        } finally { $file->unlock(ILockingProvider::LOCK_SHARED); }
+    }
+
+    public function write(int $id, string $match, $input): array {
+        $file = $this->file($id, true);
+        if ($match === '') { throw new ApiException(428, 'if_match_required', 'If-Match 헤더가 필요합니다.'); }
+        if (!preg_match('/^"[^"\x00-\x20\x7f]+"$/D', $match)) { throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.'); }
+        if (!$this->config->getSystemValueBool('filelocking.enabled', true)) { throw new ApiException(503, 'locking_required', 'Nextcloud 파일 잠금이 필요합니다.'); }
+        $staged = $this->stage($input);
+        $expectedHash = hash_file('sha256', stream_get_meta_data($staged)['uri']);
+        // 공유 경로·사용자와 무관한 전역 file ID 키. NC 설정의 DB/Redis provider 사용.
+        $key = 'rhwp:save:' . $id;
+        try {
+            $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE);
+            try {
+                $backup = null; $recoveryId = ''; $guarded = false; $originalHash = null;
+                $writing = true; $postHeld = null; $result = null;
+                $listener = function (BeforeNodeWrittenEvent $event) use ($id, $match, $file, $staged, &$backup, &$recoveryId, &$guarded, &$originalHash, &$writing, &$postHeld): void {
+                    if ($event->getNode()->getId() !== $id) { return; }
+                    if ($guarded) {
+                        // 복원 쓰기의 core shared 잠금을 확보한 뒤 보유 중인 fence를 인계한다.
+                        if (!$writing && $postHeld !== null) { $postHeld->unlock(ILockingProvider::LOCK_SHARED); $postHeld = null; }
+                        return;
+                    }
+                    try {
+                        // NC 35 View의 shared 잠금 획득 후, exclusive 승격 전에 실행된다.
+                        $fresh = $this->file($id, true);
+                        if ($fresh->getPath() !== $file->getPath() || $this->etag($fresh) !== $match) {
+                            throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.');
+                        }
+                        $original = $this->snapshot($fresh);
+                        try {
+                            $originalHash = hash_file('sha256', stream_get_meta_data($original)['uri']);
+                            if ($fresh->isEncrypted() || !$this->valid($original, $fresh) || !$this->valid($staged, $fresh)) {
+                                throw new ApiException(422, 'protected_document', '보호된 문서는 원본 저장을 지원하지 않습니다.');
+                            }
+                            try { $recovery = $this->appData->getFolder('recovery'); }
+                            catch (NotFoundException) {
+                                try { $recovery = $this->appData->newFolder('recovery'); }
+                                catch (\OCP\Files\AlreadyExistsException) { $recovery = $this->appData->getFolder('recovery'); }
+                            }
+                            $recoveryId = $id . '-' . bin2hex(random_bytes(16));
+                            $backup = $recovery->newFile($recoveryId);
+                            $backup->putContent($original);
+                            $backupStream = $backup->read();
+                            if (!is_resource($backupStream)) { throw new ApiException(507, 'recovery_verification_failed', '원본 복구본을 확인할 수 없습니다.'); }
+                            try {
+                                $digest = hash_init('sha256');
+                                hash_update_stream($digest, $backupStream);
+                                if (hash_final($digest) !== $originalHash) { throw new ApiException(507, 'recovery_verification_failed', '원본 복구본을 확인할 수 없습니다.'); }
+                            } finally { fclose($backupStream); }
+                            $guarded = true;
+                        } finally { if (is_resource($original)) { fclose($original); } }
+                    } catch (ApiException $e) { throw $e; }
+                    catch (\Throwable $e) {
+                        // 일반 예외는 legacy hook이 삼키므로 반드시 공개 HintException으로 중단한다.
+                        $status = $e instanceof \OCP\Lock\LockedException ? 423 : ($e instanceof \OCP\Files\NotEnoughSpaceException ? 507 : 500);
+                        throw new ApiException($status, 'save_preparation_failed', '저장 전 검증 또는 복구본 준비에 실패했습니다.');
+                    }
+                };
+                $postListener = function (NodeWrittenEvent $event) use ($id, $expectedHash, &$writing, &$guarded, &$postHeld, &$result): void {
+                    if (!$writing || !$guarded || $event->getNode()->getId() !== $id) { return; }
+                    $node = $this->file($id, true);
+                    $node->lock(ILockingProvider::LOCK_SHARED);
+                    $postHeld = $node;
+                    $check = $this->snapshot($node);
+                    try {
+                        if (hash_file('sha256', stream_get_meta_data($check)['uri']) !== $expectedHash) {
+                            throw new ApiException(500, 'write_verification_failed', '저장 바이트 검증에 실패했습니다.');
+                        }
+                        $result = $this->metadata($node, true);
+                    } finally { fclose($check); }
+                };
+                $this->events->addListener(BeforeNodeWrittenEvent::class, $listener);
+                $this->events->addListener(NodeWrittenEvent::class, $postListener);
+                try {
+                    $fresh = $this->file($id, true);
+                    try {
+                        rewind($staged);
+                        // 검증한 공개 이벤트가 발생하는 NC 35 Node API 경로를 그대로 사용한다.
+                        $fresh->putContent($staged);
+                        if (!$guarded || $result === null) { throw new ApiException(503, 'write_guard_unavailable', '저장 검증 이벤트를 확인할 수 없습니다.'); }
+                    } catch (\Throwable $e) {
+                        if (!$guarded) { throw $e; }
+                        // exclusive 승격 거절은 실제 쓰기 전 실패다. 경쟁 독자를 덮어쓰며 복원하지 않는다.
+                        if ($e instanceof \OCP\Lock\LockedException) {
+                            $this->logger->warning('RHWP 잠금 경쟁: 복구본 {recoveryId}', ['app' => 'rhwp', 'recoveryId' => $recoveryId]);
+                            throw $e;
+                        }
+                        $writing = false;
+                        // storage 오류의 부분 쓰기를 복원한다. 재검사 callback은 복원 때 재실행하지 않는다.
+                        $restored = false;
+                        try {
+                            if ($postHeld === null) {
+                                try { $fresh->changeLock(ILockingProvider::LOCK_SHARED); $postHeld = $fresh; }
+                                catch (\OCP\Lock\LockedException) {
+                                    // core가 이미 잠금을 해제했다면 중간에 다른 writer가 쓴 문서를 복원으로 덮지 않는다.
+                                    $fresh->lock(ILockingProvider::LOCK_SHARED);
+                                    $postHeld = $fresh;
+                                    $current = $this->snapshot($fresh);
+                                    try { $currentHash = hash_file('sha256', stream_get_meta_data($current)['uri']); }
+                                    finally { fclose($current); }
+                                    if ($currentHash === $originalHash) { $restored = true; }
+                                    elseif ($currentHash !== $expectedHash) {
+                                        throw new ApiException(500, 'recovery_requires_review', '다른 수정 또는 부분 쓰기가 있어 관리자 복구가 필요합니다.');
+                                    }
+                                }
+                            }
+                            if (!$restored) {
+                                $restore = $backup->read();
+                                try {
+                                    $fresh->putContent($restore);
+                                    $restoredBytes = $this->snapshot($fresh);
+                                    try { $restored = hash_file('sha256', stream_get_meta_data($restoredBytes)['uri']) === $originalHash; }
+                                    finally { fclose($restoredBytes); }
+                                } finally { if (is_resource($restore)) { fclose($restore); } }
+                            }
+                        } catch (\Throwable $restoreError) {
+                            $this->logger->error('RHWP 복원 실패 {type}', ['app' => 'rhwp', 'type' => get_class($restoreError)]);
+                        }
+                        $this->logger->error('RHWP 저장 실패 {type}: 관리자 복구본 {recoveryId}', ['app' => 'rhwp', 'type' => get_class($e), 'recoveryId' => $recoveryId]);
+                        throw new ApiException($e instanceof \OCP\Files\NotEnoughSpaceException ? 507 : 500,
+                            $restored ? 'save_failed_original_restored' : 'save_failed_recovery_retained',
+                            $restored ? '저장에 실패하여 원본 바이트를 복원했습니다. 다시 열어 주세요.' : '저장과 원본 복원에 실패했습니다. 관리자가 복구본을 확인해야 합니다.');
+                    }
+                    try { $backup->delete(); }
+                    catch (\Throwable) { $this->logger->warning('RHWP 복구본 정리 필요 {recoveryId}', ['app' => 'rhwp', 'recoveryId' => $recoveryId]); }
+                    return $result;
+                } finally {
+                    $this->events->removeListener(BeforeNodeWrittenEvent::class, $listener);
+                    $this->events->removeListener(NodeWrittenEvent::class, $postListener);
+                    if ($postHeld !== null) { $postHeld->unlock(ILockingProvider::LOCK_SHARED); }
+                }
+            } finally { $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE); }
+        } finally { if (is_resource($staged)) { fclose($staged); } }
+    }
+}

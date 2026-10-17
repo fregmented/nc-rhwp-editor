@@ -3,7 +3,7 @@
 > 문서 버전: 0.1 / 2026-10-17  
 > 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
 > 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  
-> 상태: **P0·P1 구현 및 Docker 검증 완료 / P2 파일 API 미착수**
+> 상태: **P0·P1·P2 구현 및 로컬 Docker 검증 완료 / P3 편집기·파일 API 연결 대기**
 > 실행 규칙: [AGENT.md](./AGENT.md)
 
 ## 1. 목적과 성공 정의
@@ -90,20 +90,30 @@ Nextcloud 원본 저장, 복잡한 문서 무손실 보증, 원격 GitHub CI 및
 
 **목표**: Filesystem API로 로그인 사용자 파일을 안전하게 읽고 저장한다.
 
-- [ ] P2-01 `appinfo/info.xml`, `routes.php`, `Application.php`, 컨트롤러 DI 구축.
-- [ ] P2-02 `IUserSession`으로 현재 로그인 사용자 확인, 비로그인 요청 거절.
-- [ ] P2-03 `IRootFolder->getUserFolder(uid)->getById(fileId)`로 사용자에게 보이는 파일만 조회.
-- [ ] P2-04 파일인지, 확장자·형식 허용 여부, 읽기/쓰기 권한 검사.
-- [ ] P2-05 `GET .../meta` JSON 응답 및 ETag·파일명·권한 플래그 제공.
-- [ ] P2-06 `GET .../content` 바이너리 전송 구현. `no-store`, 메모리·파일 크기·스트리밍 검토.
-- [ ] P2-07 `PUT .../content` 원본 포맷 필수, raw body, `If-Match` 선행조건 필수 구현.
-- [ ] P2-08 서버측 per-file 잠금/직렬화 범위 확정 및 **잠금 내 재검증→쓰기→새 ETag 반환** 구현.
-- [ ] P2-09 실패 시 `401/403/404/412/423/428/413/415/422/5xx` 응답과 API error code 정리.
-- [ ] P2-10 CSRF 유효/무효, 읽기전용 사용자, 공유·권한 회수, 파일 삭제/이동, 다른 사용자의 fileId 등 공격 테스트.
-- [ ] P2-11 저장 이벤트가 Nextcloud 기존 versions/notifications/파일 캐시 갱신 흐름과 호환되는지 검증.
+- [x] P2-01 `appinfo/info.xml`, `routes.php`, 기존 `Application.php` 자동 DI 및 컨트롤러 구축.
+- [x] P2-02 `IUserSession`으로 현재 로그인 사용자 확인, 비로그인 요청 거절.
+- [x] P2-03 `IRootFolder->getUserFolder(uid)->getById(fileId)`로 사용자에게 보이는 파일만 조회.
+- [x] P2-04 파일인지, 확장자·형식 허용 여부, 읽기/쓰기 권한 검사.
+- [x] P2-05 `GET .../meta` JSON 응답 및 ETag·파일명·권한 플래그 제공.
+- [x] P2-06 `GET .../content` 바이너리 전송 구현. `no-store`, 메모리·파일 크기·스트리밍 검토.
+- [x] P2-07 `PUT .../content` 원본 포맷 필수, raw body, `If-Match` 선행조건 필수 구현.
+- [x] P2-08 서버측 per-file 잠금/직렬화 범위 확정 및 **잠금 내 재검증→쓰기→새 ETag 반환** 구현.
+- [x] P2-09 실패 시 `401/403/404/412/423/428/413/415/422/5xx` 응답과 API error code 정리.
+- [x] P2-10 CSRF 유효/무효, 읽기전용 사용자, 공유·권한 회수, 파일 삭제/이동, 다른 사용자의 fileId 등 공격 테스트.
+- [x] P2-11 기존 write 이벤트·versions 기록·파일 캐시/ETag 갱신 경로 검증. 실제 알림 화면은 P4/P6 미검증.
 
 **산출물**: PHP FileController/DocumentService, API 계약 테스트, 권한 위협 모델.  
 **Exit Gate**: 무권한 읽기/쓰기 0건, stale If-Match 덮어쓰기 0건, 동시 저장 실패/재시도 시 원본 온전함 확인. 파일 백엔드 우회 없는 Node API 구현.
+
+**실행 결과 (2026-10-17)**: [P2 보고서](docs/P2-report.md).
+기존 P1 Docker 환경에서 `./tools/run-p2.ps1 -SkipP1` 전체 재현 PASS.
+Chromium·Firefox × 루트·하위 경로에서 세션/CSRF/ACL·HWP/HWPX 실제 bytes 저장·재로드,
+경쟁 저장 200/423·이전 ETag 재시도 412·공유 회수/이동/삭제 후 접근 검사를 통과했다.
+별도 PHP Node writer의 잠금 차단, 쓰기 후 실패 주입·원본 SHA-256 복원·영속 복구본,
+NC versions 기록도 확인했다. 원본 `test_samples/public/`은 변경하지 않았다.
+외부 shared 잠금 중첩 대신 NC pre-write 공개 이벤트 내 재검증을 사용한다.
+분산 NC/Redis/S3·물리 스토리지 장애·강제 종료 및 복잡한 문서 무손실은 P5/P6 미검증이다.
+다음 작업은 P3이며 NC 저장 UI 연결은 아직 제공하지 않는다.
 
 ### P3 — RHWP↔NC 열기·저장 통합 (MVP 핵심)
 

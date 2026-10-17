@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+namespace OCA\Rhwp\Controller;
+
+use OCA\Rhwp\Service\ApiException;
+use OCA\Rhwp\Service\DocumentService;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\Http\StreamResponse;
+use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
+use OCP\Files\NotEnoughSpaceException;
+use OCP\Lock\LockedException;
+use OCP\IRequest;
+use Psr\Log\LoggerInterface;
+
+final class FileController extends Controller {
+    public function __construct(IRequest $request, private DocumentService $documents, private LoggerInterface $logger) {
+        parent::__construct('rhwp', $request);
+    }
+
+    #[NoAdminRequired]
+    public function meta(int $fileId): Response {
+        return $this->respond(fn() => $this->json($this->documents->read($fileId, false)));
+    }
+
+    #[NoAdminRequired]
+    public function content(int $fileId): Response {
+        return $this->respond(function () use ($fileId): Response {
+            [$meta, $stream] = $this->documents->read($fileId, true);
+            return new StreamResponse($stream, 200, ['Content-Type' => 'application/octet-stream',
+                'Content-Disposition' => "attachment; filename=\"document.{$meta['format']}\"; filename*=UTF-8''" . rawurlencode($meta['name']),
+                'Content-Length' => (string)fstat($stream)['size'], 'ETag' => $meta['etag']]);
+        });
+    }
+
+    #[NoAdminRequired]
+    public function update(int $fileId): Response {
+        return $this->respond(function () use ($fileId): Response {
+            if (strtolower(trim(explode(';', $this->request->getHeader('Content-Type'))[0])) !== 'application/octet-stream') {
+                throw new ApiException(415, 'unsupported_content_type', 'application/octet-stream 형식이 필요합니다.');
+            }
+            $length = $this->request->getHeader('Content-Length');
+            if ($length !== '' && (!ctype_digit($length) || (float)$length > $this->documents->limit())) {
+                throw new ApiException(413, 'document_too_large', '서버 문서 크기 제한을 초과했습니다.');
+            }
+            $input = $this->request->put;
+            try { return $this->json($this->documents->write($fileId, $this->request->getHeader('If-Match'), $input)); }
+            finally { if (is_resource($input)) { fclose($input); } }
+        });
+    }
+
+    private function json(array $meta): JSONResponse {
+        return new JSONResponse($meta, 200, ['ETag' => $meta['etag']]);
+    }
+
+    private function respond(callable $action): Response {
+        try { $response = $action(); }
+        catch (ApiException $e) { $response = new JSONResponse(['code' => $e->errorCode, 'message' => $e->getMessage()], $e->status); }
+        catch (NotFoundException) { $response = new JSONResponse(['code' => 'file_not_found', 'message' => '접근 가능한 파일을 찾을 수 없습니다.'], 404); }
+        catch (NotPermittedException) { $response = new JSONResponse(['code' => 'access_denied', 'message' => '파일 작업 권한이 없습니다.'], 403); }
+        catch (LockedException) { $response = new JSONResponse(['code' => 'file_locked', 'message' => '다른 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.'], 423); }
+        catch (NotEnoughSpaceException) { $response = new JSONResponse(['code' => 'insufficient_storage', 'message' => '저장 공간이 부족합니다.'], 507); }
+        catch (\Throwable $e) {
+            $this->logger->error('RHWP 파일 API 오류 {type}', ['app' => 'rhwp', 'type' => get_class($e)]);
+            $response = new JSONResponse(['code' => 'internal_error', 'message' => '파일 작업에 실패했습니다.'], 500);
+        }
+        $response->addHeader('Cache-Control', 'no-store');
+        $response->addHeader('X-Content-Type-Options', 'nosniff');
+        return $response;
+    }
+}

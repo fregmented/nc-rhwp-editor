@@ -1,8 +1,8 @@
 # Nextcloud RHWP
 
-Nextcloud 35용 HWP/HWPX 편집 앱이다. **P1 자체 호스팅 PoC**에서 로그인 사용자는
-로컬 문서 사본을 열고 편집·내보내기할 수 있다. Files 액션과 Nextcloud 원본 저장 API는
-후속 P2~P4 범위다.
+Nextcloud 35용 HWP/HWPX 편집 앱이다. **P2 파일 API**까지 구현했다. 로그인 사용자는
+P1 PoC에서 로컬 문서 사본을 열고 편집·내보내기할 수 있고, 파일 API는 세션·CSRF·권한·
+ETag·잠금을 검사해 Nextcloud 파일을 읽고 저장한다. 편집 UI와 API 연결은 P3, Files 액션은 P4 범위다.
 구현 계약은 [AGENT.md](AGENT.md), 단계는 [PLAN.md](PLAN.md)를 따른다.
 
 ## 고정 환경
@@ -95,6 +95,30 @@ NC는 [localhost:8080](http://localhost:8080)에서만 노출된다. SQLite + �
 빌드 로그를 남기려면 각 Docker 명령의 stdout/stderr를 `artifacts/`에 저장한다.
 CI 구성은 [.github/workflows/p0.yml](.github/workflows/p0.yml)에 있다.
 
+## P2 파일 API
+
+`GET /apps/rhwp/api/files/{fileId}/meta`, `GET .../content`, `PUT .../content`를 제공한다.
+세 경로 모두 기존 로그인 세션과 Nextcloud CSRF 검증을 사용한다. PUT은
+`application/octet-stream` 바이트와 GET 응답의 **따옴표 포함 ETag 그대로**를 `If-Match`로 보낸다.
+프런트 연결에서는 `@nextcloud/axios`와 `generateUrl()`을 사용한다(P3).
+
+깨끗한 환경의 재현은 `./tools/run-p2.ps1`, 이미 P1을 설치한 Docker 시험환경에서는
+`./tools/run-p2.ps1 -SkipP1`이다. 원본 입력은 `test_samples/public/`에서 읽고,
+테스트 계정의 `rhwp-p2` 사본만 수정한다. 스크립트는 로컬 시험 서버를 재시작해
+APCu 라우트 캐시와 OPcache를 갱신한다. CI에도 같은 P2 절차를 추가했다.
+
+기본 서버 크기 방어선은 16 MiB다. `occ config:app:set rhwp max_document_bytes --value=16777216`으로
+설정한다(512 B~64 MiB, PHP 가용 메모리도 검사). 이는 WASM/브라우저 최대 지원 크기 측정 결과가 아니며,
+운영 최대 크기·대용량 시험은 P5/P6에 남는다. PHP/웹 서버 요청 제한도 별도로 맞춰야 한다.
+
+원본 저장 전 AppData의 `rhwp/recovery`에 복구본을 만들고, 성공 시 삭제한다. 실패하면
+원본 복원을 시도하고 복구본을 유지한다. 프로세스 강제 종료·스토리지 장애로 복원이 불가능하면
+관리자가 서버 로그의 복구 ID를 통해 복구해야 한다. 복구본에는 문서 바이트가 있으므로
+Nextcloud 데이터와 같은 접근 통제·백업·보존 정책을 적용한다. 자동 만료/복구 UI는 아직 없다.
+
+상세 계약과 제약은 [API 계약](docs/api-contracts.md), 실행 증거와 위협 모델은
+[P2 보고서](docs/P2-report.md)에 있다. 컨테이너 형식 검사는 무손실 저장 판정이 아니다.
+
 ## 시험 범위와 한계
 
 - SDK 계약: 실제 고정 소스의 upstream 테스트 + export 계약 검사. Studio 브라우저 E2E와 구분한다.
@@ -102,7 +126,9 @@ CI 구성은 [.github/workflows/p0.yml](.github/workflows/p0.yml)에 있다.
 - 계정 A/B: 원본 복사본으로 읽기 공유, 수정 공유, 미공유 조회, 공유 회수를 검증한다.
 - 샘플: 사용자 제공 3개는 로컬 전용이다. [fixture 목록](tests/fixtures/README.md) 참조.
 - 브라우저 RPC/CSP/폰트/WASM: P1에서 Chromium·Firefox 및 루트·하위 경로 조합을 검증한다.
-- 복잡한 문서 무손실 왕복, 분산 잠금/충돌 저장, S3는 아직 미검증이다.
+- P2: 실제 세션/CSRF/ACL, 루트·하위 경로 × Chromium·Firefox, 충돌·경쟁 저장,
+  별도 프로세스 외부 쓰기 차단, 저장 후 실패 주입·원본 복원·복구본, versions 기록을 검증한다.
+- 복잡한 문서 무손실 왕복, 공유 DB/Redis를 사용하는 다중 NC 노드, 강제 종료 복구, S3는 아직 미검증이다.
 
 실행 결과는 [P0 검증 보고서](docs/P0-report.md)에 기록한다. 미실행은 통과로 간주하지 않는다.
 
