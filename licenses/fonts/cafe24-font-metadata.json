@@ -1,0 +1,38 @@
+[
+  {
+    "font": "Cafe24Ssurround-v2.0.woff2",
+    "sha256": "2d726dbf8863d66e6d5cf56e2532c5d14d8a4b514461b565c513c1da6ae2f41a",
+    "names": {
+      "14": [
+        "https://fonts.cafe24.com"
+      ],
+      "0": [
+        "Copyright © Cafe24 Corp. All Rights Reserved."
+      ],
+      "8": [
+        "Cafe24 Corp."
+      ],
+      "9": [
+        "thkim & hmlim"
+      ]
+    }
+  },
+  {
+    "font": "Cafe24Supermagic-Regular-v1.0.woff2",
+    "sha256": "65434a217b9532867a1fe41417d0ad51210a60027a51dca40748aafed48ef0ba",
+    "names": {
+      "0": [
+        "Copyright ⓒ Cafe24 Corp. All Rights Reserved."
+      ],
+      "8": [
+        "Cafe24 Corp."
+      ],
+      "9": [
+        "thkim & hmlim"
+      ],
+      "14": [
+        "https://fonts.cafe24.com"
+      ]
+    }
+  }
+]

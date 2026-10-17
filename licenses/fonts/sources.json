@@ -1,0 +1,73 @@
+[
+  {
+    "name": "notosanskr",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/OFL.txt",
+    "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+  },
+  {
+    "name": "notoserifkr",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifkr/OFL.txt",
+    "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
+  },
+  {
+    "name": "nanumgothic",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/OFL.txt",
+    "sha256": "eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f"
+  },
+  {
+    "name": "nanummyeongjo",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nanummyeongjo/OFL.txt",
+    "sha256": "8eb1c1019fe7fe6d0b6e7d7bbbba1d9cbdd969d8c5f26455708f6cfb8a77284c"
+  },
+  {
+    "name": "gowunbatang",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/gowunbatang/OFL.txt",
+    "sha256": "49a57cc769fa9affd6eefb9070a61e3d3f6b757c97cafb15848bc6d1c81acc78"
+  },
+  {
+    "name": "gowundodum",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/gowundodum/OFL.txt",
+    "sha256": "a7c73f9521cd646bbdfb6684c99a62311bbd7bce11898dc11ef0b3c69eda1aca"
+  },
+  {
+    "name": "nanumgothiccoding",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothiccoding/OFL.txt",
+    "sha256": "eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f"
+  },
+  {
+    "name": "pretendard",
+    "url": "https://raw.githubusercontent.com/orioncactus/pretendard/main/LICENSE",
+    "sha256": "82e9c8a4b203261f10ddba1296422d64914ff3d4b7bd8a12896d03f0f088d70a"
+  },
+  {
+    "name": "d2coding",
+    "url": "https://raw.githubusercontent.com/naver/d2-coding-font/master/LICENSE.md",
+    "sha256": "265a120b5cab26c2683f52eb42e7b17eb493b1034e9f251191d45b3277219d60"
+  },
+  {
+    "name": "spoqa",
+    "url": "https://raw.githubusercontent.com/spoqa/spoqa-han-sans/master/LICENSE",
+    "sha256": "279753543734e7a1846e3cb3f80d4dcdcc91f49c436411adaba82e3913c61cde"
+  },
+  {
+    "name": "latin-modern-math",
+    "url": "https://www.gust.org.pl/projects/e-foundry/licenses/GUST-FONT-LICENSE.txt",
+    "sha256": "5eb61bb836bb1845ef668717cb15b382e997748ce2629e4388cc5e4c3fa4e433"
+  },
+  {
+    "name": "cafe24",
+    "url": "https://fonts.cafe24.com/",
+    "policyScript": "https://fonts.cafe24.com/ind-script/optimizer_user.php?filename=ndA9DsIwDAXgA8DKOTwxsFZi7MgB0sZUaVM7ynME3J5WXIB68o_8eXiIfIqMNAlhSXK9UQ4fbUZPFQPNoGYpg2IwfuzdecYFf6JRdUlH2BokTFxBQxDh2v_GgzaGuvQa2afBmUfr9O3jK0vzyX3jkw1bvb_DWjLD-ULQStFqHLuqL3izNy1dM1NxpqdDytwfzzDJdvkF&type=js&k=2a1ff2ffc05a98b7147ea010934155f055e410c3&t=1768983618&user=T",
+    "sourceFonts": [
+      {
+        "font": "Cafe24Ssurround-v2.0.woff2",
+        "sha256": "2d726dbf8863d66e6d5cf56e2532c5d14d8a4b514461b565c513c1da6ae2f41a"
+      },
+      {
+        "font": "Cafe24Supermagic-Regular-v1.0.woff2",
+        "sha256": "65434a217b9532867a1fe41417d0ad51210a60027a51dca40748aafed48ef0ba"
+      }
+    ],
+    "sha256": "33cf1fcad9543700cb6d2114ad5e804148c00d100ec0516850bb473929a2cc55"
+  }
+]

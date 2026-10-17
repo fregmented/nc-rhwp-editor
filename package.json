@@ -7,6 +7,9 @@
     "node": "24.14.0"
   },
   "scripts": {
+    "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch",
+    "test:unit": "npm run build && node --test tests/frontend/*.test.mjs",
+    "package": "node tools/package-release.mjs",
     "typecheck": "tsc --noEmit",
     "test:sdk": "node --test tests/frontend/sdk-contract.test.mjs",
     "fixtures": "node tools/fixtures.mjs",

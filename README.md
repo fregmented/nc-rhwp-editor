@@ -246,4 +246,79 @@ Nextcloud 원본 저장 완료로 처리하지 않는다. 중요한 실문서는
 앱 소스는 [AGPL-3.0-or-later](LICENSE), RHWP는 [MIT](licenses/RHWP-MIT.txt)이다. RHWP의 라이선스 및
 서드파티 고지는 `upstream.lock.json`으로 원본 해시를 확인한다.
 P1 번들에는 업스트림 고지와 확보한 폰트 라이선스도 포함한다.
-전체 배포 SBOM/개별 고지 완성은 P6 릴리스 게이트다.
+배포 SBOM/수집한 개별 고지는 P6 설치 후보에 포함한다. 미확보 고지는 패키지의
+`RELEASE-STATUS.json`에 기록하며, 전체 고지 대조 완료 전에는 운영 릴리스가 아니다.
+
+## P6 설치 후보와 운영 준비
+
+현재 산출물은 **0.0.1 설치 후보(candidate)**다. 정식 서명·태그 및 운영 지원 선언은
+[릴리스 체크리스트](docs/P6-release-checklist.md)의 잔여 게이트 이후 진행한다.
+P6 실행 증거와 미검증 항목은 [P6 보고서](docs/P6-report.md)를 참조한다.
+
+```powershell
+# 깨끗한 환경: P1 빌드부터 P2~P5 전체 회귀와 P6 실행
+./tools/run-p6.ps1
+# 이미 P1 빌드·시험 서버와 공개 코퍼스가 준비된 환경
+./tools/run-p6.ps1 -SkipP1
+# 같은 소스로 P2~P5를 방금 검증한 경우만 중복 회귀 생략
+./tools/run-p6.ps1 -SkipP1 -SkipRegression
+```
+
+`artifacts/nc-rhwp-editor-0.0.1-candidate.tar.gz`와 옆의 `.sha256`가 결과다.
+압축 내부 최상위 폴더는 `nc-rhwp-editor`이며, PHP·JS·WASM·36개 폰트와
+라이선스, `SBOM.cdx.json`, `MANIFEST.sha256`, 앱 소스·빌드 스크립트를 포함한다.
+개발 도구와 비공개 샘플, `.env`는 런타임에 필요하지 않고 패키지에 넣지 않는다.
+대응 소스·빌드 도구·시험 코드는 `SOURCE.tar.gz`에 포함하고 웹 루트 밖에 풀어 사용한다.
+실행 가능한 PHP 시험 코드를 앱 정적 경로에 노출하지 않는다. Node/Rust는 설치 서버에 필요 없다.
+
+검증용 NC 35 서버에서 웹 서버 계정으로 실행한다.
+
+```sh
+sha256sum -c nc-rhwp-editor-0.0.1-candidate.tar.gz.sha256
+tar -xzf nc-rhwp-editor-0.0.1-candidate.tar.gz -C /var/www/nextcloud/custom_apps
+cd /var/www/nextcloud/custom_apps/nc-rhwp-editor
+sha256sum -c MANIFEST.sha256
+cd /var/www/nextcloud
+php occ upgrade
+php occ app:enable nc-rhwp-editor
+```
+
+실제 설치 경로와 소유권은 서버에 맞춘다. NC 35·PHP 8.3~8.5를 의존성으로 선언하며,
+실행한 PHP는 8.5.10이다. PHP 8.3/8.4 독립 실행, 실제 이전 정식 릴리스로부터의
+마이그레이션은 아직 검증하지 않았다. 업데이트 전 열린 편집기를 닫고 DB·데이터·설정·앱을
+함께 백업한다. 기존 개발 앱 `rhwp`에서의 전환 절차는 P5 설명을 따른다.
+업데이트에서는 앱을 비활성화한 뒤 기존 앱 폴더를 웹 루트 밖에 보관하고 빈 경로에
+새 패키지를 푼다. 이전 폴더에 그대로 덮어 풀어 오래된 실행 파일·자산을 남기지 않는다.
+
+P6는 독립 볼륨의 Nextcloud **Primary S3 경로**와 HTTPS 역방향 프록시 `/nextcloud`를
+검사한다. 실제 스토리지 Garage 2.4.1 공식 이미지와 보조 에뮬레이터 S3rver 3.7.1을
+각각 별도 Nextcloud에 연결한다. Garage 단일 노드 결과를 AWS/MinIO·다중 NC 검증으로 확장하지 않는다.
+S3 서버와 프록시는 호스트 포트를 공개하지 않는다. 전체 시험환경 중지는
+`docker compose -f compose.yaml -f compose.p1.yaml -f compose.p6.yaml down`이며 볼륨은 남긴다.
+P6 S3 볼륨에만 objectstore를 설정한다. **기존 로컬 데이터 볼륨에 Primary Storage 설정을
+나중에 적용하는 방식으로 데이터를 이전하면 안 된다.**
+Garage 시험만 별도 재현할 때는 동일 빌드·공개 코퍼스·설치 후보가 준비된 환경에서
+`./tools/run-p6-garage.ps1`을 실행한다. Compose의 Garage 키와 RPC secret은 공개된
+시험 전용 값이므로 운영 설정에 복사하지 않는다.
+
+### 복구와 문제 해결
+
+- `412`: 최신 원본을 새 창에서 확인하고 편집 사본을 확보한다. 이전 revision으로 강제 덮어쓰지 않는다.
+- `423`: 다른 쓰기가 끝난 뒤 재시도한다. 충돌을 피하려고 파일 잠금을 끄지 않는다.
+- `413`/메모리 오류: `max_document_bytes`, PHP 메모리, 웹 서버 요청 제한을 함께 검토한다.
+  기본 16 MiB는 방어선이며 브라우저 지원 크기 측정값이 아니다.
+- `503 write_guard_unavailable`: 검증 이벤트가 완료되지 않아 쓰기를 거절한 상태다.
+  서버 로그와 스토리지·versions 오류를 먼저 확인한다. 가드를 제거하지 않는다.
+- 자산 404/빈 편집기: 배포 폴더 이름·MANIFEST·프록시의 webroot·HTTPS 헤더를 확인하고
+  PHP OPcache/라우트 캐시를 갱신한 뒤 Files와 편집 창을 새로 연다.
+- 저장 실패·응답 유실: 현재 창에서 사본을 확보한다. 원본 재조회로 반영 여부를 확인하고
+  자동저장은 문제를 해결한 후 다시 켠다.
+
+관리자 복구본은 Nextcloud AppData의 `nc-rhwp-editor/recovery`에 저장된다.
+로그의 `recoveryId`는 `<fileId>-<무작위 식별자>`이며 문서 내용은 로그에 남기지 않는다.
+해당 사용자의 원본을 먼저 별도 보관하고, 복구본 바이트·형식과 현재 파일 revision을
+확인한 다음 Nextcloud Filesystem/관리 도구로 새 파일에 복구해 비교한다.
+Primary S3에서는 실제 파일 경로를 추측해 bucket 객체를 직접 수정하지 않는다.
+`save_failed_original_restored`는 바이트 복원이 확인된 경우이며,
+`save_failed_recovery_retained`는 원본 상태를 확인해야 하는 경우다.
+복구본 자동 만료·파일 ID별 브라우저 draft 복구 UI는 아직 없다.

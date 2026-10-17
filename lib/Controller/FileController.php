@@ -47,6 +47,8 @@ final class FileController extends Controller {
             if ($length !== '' && (!ctype_digit($length) || (float)$length > $this->documents->limit())) {
                 throw new ApiException(413, 'document_too_large', '서버 문서 크기 제한을 초과했습니다.');
             }
+            // NC 35 Request::__get('put')가 raw body 스트림을 제공한다. IRequest 선언에는 없다.
+            // @phpstan-ignore property.notFound
             $input = $this->request->put;
             try { return $this->json($this->documents->write($fileId, $this->request->getHeader('If-Match'), $input)); }
             finally { if (is_resource($input)) { fclose($input); } }
@@ -63,12 +65,15 @@ final class FileController extends Controller {
             if ($length !== '' && (!ctype_digit($length) || (float)$length > $this->documents->limit())) {
                 throw new ApiException(413, 'document_too_large', '서버 문서 크기 제한을 초과했습니다.');
             }
+            // NC 35 Request::__get('put')의 공개 프레임워크 본문 경로.
+            // @phpstan-ignore property.notFound
             $input = $this->request->put;
             try { return $this->json($this->documents->saveAs($fileId, $name, $this->request->getHeader('If-None-Match'), $input), 201); }
             finally { if (is_resource($input)) { fclose($input); } }
         });
     }
 
+    /** @param 200|201 $status */
     private function json(array $meta, int $status = 200): JSONResponse {
         return new JSONResponse($meta, $status, ['ETag' => $meta['etag']]);
     }

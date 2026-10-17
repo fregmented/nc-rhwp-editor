@@ -1,0 +1,25 @@
+parameters:
+    level: 5
+    paths:
+        - /var/www/html/custom_apps/nc-rhwp-editor/lib
+    bootstrapFiles:
+        - /p0-tools/p6/phpstan-bootstrap.php
+    tmpDir: /tmp/rhwp-phpstan
+    # 공개 API는 throws를 완전하게 기술하지 않는다. 공유 폴더 생성 경합은 실행 시험한다.
+    exceptions:
+        check:
+            tooWideThrowType: false
+    ignoreErrors:
+        # NC 동기 이벤트가 참조 캡처 상태를 변경하는 것을 PHPStan은 추적하지 못한다.
+        - identifier: booleanNot.alwaysFalse
+          path: /var/www/html/custom_apps/nc-rhwp-editor/lib/Service/DocumentService.php
+          count: 2
+        - identifier: booleanAnd.alwaysFalse
+          path: /var/www/html/custom_apps/nc-rhwp-editor/lib/Service/DocumentService.php
+          count: 1
+        - identifier: notIdentical.alwaysFalse
+          path: /var/www/html/custom_apps/nc-rhwp-editor/lib/Service/DocumentService.php
+          count: 1
+        - identifier: catch.neverThrown
+          path: /var/www/html/custom_apps/nc-rhwp-editor/lib/Service/DocumentService.php
+          count: 1

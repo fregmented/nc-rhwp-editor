@@ -1,0 +1,6 @@
+{
+  "name": "nc-rhwp-p6-test-tools",
+  "private": true,
+  "type": "module",
+  "dependencies": { "s3rver": "3.7.1" }
+}

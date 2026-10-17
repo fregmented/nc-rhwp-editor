@@ -33,7 +33,7 @@ final class DocumentFormat {
                 $seen[$entry['name']] = true;
                 if (preg_match('~(encrypt|signature)~i', $entry['name'])) { $protected = true; }
                 $total += $entry['size'];
-                if ($total > 128 * 1024 * 1024 || ($entry['encryption_method'] ?? 0) !== 0) { $this->invalid(); }
+                if ($total > 128 * 1024 * 1024 || $entry['encryption_method'] !== 0) { $this->invalid(); }
             }
             if ($zip->getFromName('mimetype', 128) !== 'application/hwp+zip') { $this->invalid(); }
             foreach (['version.xml', 'Contents/header.xml', 'Contents/section0.xml', 'Contents/content.hpf'] as $name) {
@@ -47,6 +47,7 @@ final class DocumentFormat {
                     // 현재 엔진이 보존을 입증하지 못한 사용자 문서 속성은 원본 저장 금지.
                     $xpath = new \DOMXPath($doc);
                     foreach ($xpath->query('//*[local-name()="metadata"]/*') as $property) {
+                        if (!$property instanceof \DOMElement) { $this->invalid(); }
                         $value = trim($property->textContent);
                         if ($value === '') { continue; }
                         $key = $property->getAttribute('name');
@@ -82,7 +83,7 @@ final class DocumentFormat {
             if ($fatCount < 1 || $fatCount > 109 || $u32($header, 72) !== 0) { $this->invalid(); }
             $fat = [];
             for ($i = 0; $i < $fatCount; $i++) { $fat = array_merge($fat, array_values(unpack('V*', $sector($u32($header, 76 + $i * 4))))); }
-            $chain = function (int $id, array $table, callable $read, int $limit) use ($sectorSize): string {
+            $chain = function (int $id, array $table, callable $read, int $limit): string {
                 $out = ''; $visited = [];
                 while ($id !== 0xfffffffe) {
                     if (isset($visited[$id]) || !isset($table[$id]) || count($visited) >= $limit) { $this->invalid(); }

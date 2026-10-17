@@ -1,0 +1,74 @@
+# P6 전용 볼륨: 기존 로컬 데이터의 Primary Storage 설정을 바꾸지 않는다.
+services:
+  node:
+    volumes:
+      - cargo-cache:/usr/local/cargo/registry:ro
+      - cargo-git:/usr/local/cargo/git:ro
+  s3:
+    image: node:24.14.0-bookworm@sha256:5a593d74b632d1c6f816457477b6819760e13624455d587eef0fa418c8d0777b
+    working_dir: /workspace/tools/p6
+    command: [node, s3.mjs]
+    volumes:
+      - .:/workspace:ro
+      - p6-s3:/s3-data
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:9000/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  nextcloud-s3:
+    extends:
+      file: compose.yaml
+      service: nextcloud
+    ports: !override []
+    environment:
+      NEXTCLOUD_TRUSTED_DOMAINS: proxy nextcloud-s3
+      P1_SUBDIR: '1'
+    volumes:
+      - p6-nc:/var/www/html
+      - ./artifacts:/p6-artifacts:ro
+    entrypoint: [sh, /p0-tools/p6/start-s3-nc.sh]
+    command: [apache2-foreground]
+    depends_on:
+      s3:
+        condition: service_healthy
+  proxy:
+    image: nextcloud:35.0.0-apache@sha256:23c101539e295aaf83888c9c1cae7df3fb6ce80b9ea9310248dad46af8c89936
+    entrypoint: [sh, /p0-tools/p6/proxy.sh]
+    volumes:
+      - ./tools:/p0-tools:ro
+    depends_on: [nextcloud-s3]
+    # 외부 공개 없이 browser 서비스에서 HTTPS 종단 검증.
+  garage:
+    image: dxflrs/garage:v2.4.1@sha256:9c96caa2612d3411acc5b0e6701fb238dbfba33e533a6d7d3d811a4b12d0d020
+    command: [/garage, server]
+    volumes:
+      - ./tools/p6/garage.toml:/etc/garage.toml:ro
+      - p6-garage:/var/lib/garage
+  nextcloud-garage:
+    extends:
+      service: nextcloud-s3
+    environment:
+      P6_S3_HOST: garage
+      P6_S3_KEY: GK000000000000000000000000
+      P6_S3_SECRET: '0000000000000000000000000000000000000000000000000000000000000000'
+      P6_PUBLIC_HOST: garage-proxy
+      NEXTCLOUD_TRUSTED_DOMAINS: garage-proxy nextcloud-garage
+    volumes:
+      - p6-nc-garage:/var/www/html
+    depends_on: !override
+      garage:
+        condition: service_started
+  garage-proxy:
+    extends:
+      service: proxy
+    environment:
+      P6_PROXY_TARGET: nextcloud-garage
+    depends_on: !override
+      nextcloud-garage:
+        condition: service_started
+volumes:
+  p6-s3:
+  p6-nc:
+  p6-garage:
+  p6-nc-garage:

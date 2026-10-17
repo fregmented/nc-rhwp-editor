@@ -3,7 +3,7 @@
 > 문서 버전: 0.1 / 2026-10-17  
 > 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
 > 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  
-> 상태: **P0~P5 로컬 Docker 검증 완료 / 자동저장·동일 형식 Save As·앱 ID 변경 포함 / P6 운영 준비 대기**
+> 상태: **P0~P5 로컬 Docker 검증 완료 / P6 설치 후보·전체 회귀·Garage Primary S3/프록시 검증 PASS / 배포 고지 게이트 미완료**
 > 실행 규칙: [AGENT.md](./AGENT.md)
 
 ## 1. 목적과 성공 정의
@@ -218,17 +218,26 @@ HWP/HWPX 사본 저장·새 ID 전환·자동저장·실패 중지·편집 포�
 
 **목표**: 일반 NC 35 인스턴스에 배포 가능한 상태로 만든다.
 
-- [ ] P6-01 `appinfo/info.xml` 지원 버전·PHP 요구사항·앱 ID·라이선스 확정.
-- [ ] P6-02 빌드 산출물/폰트/의존성 SBOM 및 라이선스 고지 포함.
-- [ ] P6-03 PHP 정적 분석/단위 테스트, TS lint/typecheck/unit, Playwright 또는 Puppeteer E2E.
-- [ ] P6-04 설치/업그레이드/비활성화/제거, root/subdir/reverse proxy에서 검증.
-- [ ] P6-05 로컬 스토리지 및 Primary S3에서 접근·잠금·저장·버저닝 확인.
-- [ ] P6-06 브라우저 네트워크 검사(문서 데이터 외부 전송 0건), CSP/헤더/iframe/서비스워커 점검.
-- [ ] P6-07 README: 설치·빌드·설정·지원 포맷·제약·복구 방법·문제 해결 작성.
-- [ ] P6-08 릴리스 체크리스트, 잔여 결함·기술 부채 및 테스트 증거 취합.
+- [x] P6-01 `appinfo/info.xml` 지원 버전·PHP 요구사항·앱 ID·라이선스 확정. NC 35, PHP 8.3~8.5, AGPL; 실행 PHP 8.5.10.
+- [~] P6-02 빌드 산출물/36개 폰트 고지/보수적 npm·Cargo SBOM·수집 고지를 후보에 포함. CanvasKit 내부 및 일부 의존성 개별 고지 대조 미완료.
+- [x] P6-03 PHPStan level 5·PHP 단위 6개·TS lint/typecheck/unit 13개·Playwright 및 최종 통합 runner PASS.
+- [x] P6-04 tar.gz 설치/개발 버전 업그레이드/비활성화/제거·재설치의 root/subdir/S3rver/Garage 4개 환경 PASS. 실제 이전 정식 릴리스 마이그레이션은 미검증.
+- [x] P6-05 로컬 및 독립 Primary S3 호환(Garage 2.4.1·보조 S3rver)에서 접근·잠금·저장·사본 생성·버전 bytes PASS. AWS/MinIO·다중 NC는 미검증.
+- [x] P6-06 Chromium·Firefox × HTTPS 프록시 하위 경로 × HWP/HWPX × S3 2종 8개 조합 외부 요청·CSP·자산 오류·서비스워커 0, no-store/nosniff·동일 오리진 iframe 확인.
+- [x] P6-07 README: 설치·빌드·설정·지원 포맷·제약·복구 방법·문제 해결 작성.
+- [x] P6-08 릴리스 체크리스트, 잔여 결함·기술 부채 및 재현 로그 경로를 P6 보고서에 취합.
 
 **산출물**: 설치 가능한 앱 패키지, 태그/체크섬, README, 테스트 리포트.  
 **Exit Gate**: AGENT.md DoD 모두 충족; 지원 범위 내 치명적 데이터 손실·권한 우회 0건.
+
+**2026-10-18 진행 결과: 부분 PASS / 운영 게이트 미완료.**
+[P6 보고서](docs/P6-report.md), [릴리스 체크리스트](docs/P6-release-checklist.md),
+[재현 스크립트](tools/run-p6.ps1). 자체 호스팅 자산·소스·고지·SBOM·SHA-256을 포함하는
+`0.0.1-candidate` tar.gz를 만들었다. Primary S3 호환 경로에서 NC Node 잠금·실패 후
+원본 복원·복구본 유지, versions bytes 조회와 HTTPS 프록시의 실제 편집·저장을 확인했다.
+S3rver CopyObject 키 디코딩은 시험 도구에서 보정했으며 실제 Garage에는 보정 없이 검증했다. AWS/MinIO·Redis/다중 NC·
+물리 장애·대용량 측정, 미확보 배포 고지 대조는 남아 있으며 정식 태그/서명은 발행하지 않았다.
+최종 `run-p6.ps1 -SkipP1 -SkipRegression`이 끝까지 통과했고 결과를 보고서에 기록했다.
 
 ### P7 — 선택적 후속 기능 (MVP 외)
 

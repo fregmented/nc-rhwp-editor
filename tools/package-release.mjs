@@ -1,0 +1,114 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, lstatSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { dirname, relative, join } from 'node:path'
+
+const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+const pkg = JSON.parse(readFileSync('package.json'))
+for (const record of JSON.parse(readFileSync('licenses/fonts/sources.json'))) {
+  if (record.sha256 && sha(readFileSync(`licenses/fonts/${record.name}.txt`)) !== record.sha256) throw new Error(`폰트 고지 무결성 불일치: ${record.name}`)
+}
+const info = readFileSync('appinfo/info.xml', 'utf8')
+if (!info.includes(`<id>${pkg.name}</id>`) || !info.includes(`<version>${pkg.version}</version>`)) throw new Error('앱 ID/버전 불일치')
+for (const path of ['js/editor.js', 'js/files.js', 'templates/studio.php', 'js/studio/assets', 'artifacts/p6-cargo-metadata.json']) {
+  if (!existsSync(path)) throw new Error(`패키지 입력 누락: ${path}`)
+}
+// 수천 개 고지 파일의 임시 배치는 컨테이너 디스크에 두고 완성된 산출물만 공유 폴더로 쓴다.
+const root = mkdtempSync(join(tmpdir(), `nc-rhwp-package-${pkg.version}-`))
+const app = `${root}/${pkg.name}`
+const sourceRoot = `${root}/corresponding-source`
+// 이전 후보와 섞지 않고 새 임시 디렉터리를 사용한다. 기존 폴더는 자동 삭제하지 않는다.
+mkdirSync(app, { recursive: true })
+for (const path of ['appinfo', 'lib', 'templates', 'css', 'js', 'licenses', 'docs', 'LICENSE', 'README.md', 'AGENT.md', 'PLAN.md', 'composer.json', 'upstream.lock.json']) cpSync(path, `${app}/${path}`, { recursive: true })
+for (const path of ['appinfo', 'lib', 'templates', 'css', 'src', 'tools', 'tests', 'docs', 'licenses', 'LICENSE', 'README.md', 'AGENT.md', 'PLAN.md', 'composer.json', 'upstream.lock.json', 'package.json', 'package-lock.json', 'tsconfig.json', 'compose.yaml', 'compose.p1.yaml', 'compose.p6.yaml']) cpSync(path, `${sourceRoot}/${path}`, { recursive: true, filter: path => !path.replaceAll('\\', '/').split('/').includes('node_modules') && !path.endsWith('private-manifest.json') })
+// 시험/빌드용 PHP를 웹 루트에서 실행 가능한 경로로 배포하지 않는다.
+execFileSync('tar', ['--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '-czf', `${app}/SOURCE.tar.gz`, '-C', sourceRoot, '.'])
+writeFileSync(`${app}/SOURCE.md`, '# 대응 소스와 빌드\n\n앱 대응 소스·빌드 스크립트·lockfile·시험 코드는 SOURCE.tar.gz에 있다.\n웹 루트 밖의 새 작업 디렉터리에 압축을 풀고 README의 고정 업스트림 확보 및 Docker 빌드 절차를 따른다.\n비공개 문서와 환경 파일은 포함하지 않는다. 공개 fixture는 tools/public-fixtures.mjs와 tools/p5-corpus.mjs로 재생성한다.\n서드파티 정확 버전·소스와 라이선스는 lockfile, SBOM.cdx.json, licenses/를 참조한다.\n후보 패키지이며 RELEASE-STATUS.json의 미완료 고지를 먼저 확인한다.\n')
+const components = [], missing = []
+const sdk = JSON.parse(readFileSync('.upstream/build-source/npm/editor/package.json'))
+components.push({ type: 'library', name: sdk.name, version: sdk.version, 'bom-ref': `npm:sdk:${sdk.name}@${sdk.version}`, purl: `pkg:npm/%40rhwp/editor@${sdk.version}`, scope: 'required', licenses: [{ license: { id: 'MIT' } }], properties: [{ name: 'rhwp:notice-files', value: 'licenses/RHWP-MIT.txt' }, { name: 'rhwp:source-lockfile', value: 'upstream.lock.json' }] })
+const supplemental = existsSync('licenses/dependencies/sources.json') ? JSON.parse(readFileSync('licenses/dependencies/sources.json')) : []
+function notices(directory, output, label, workspaceMit = false) {
+  const found = []
+  if (existsSync(directory)) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (!/^(licen[cs]e|copying|notice|copyright|authors|unlicense)([._-]|$)/i.test(entry.name)) continue
+      const path = `${directory}/${entry.name}`
+      if (entry.isDirectory() || entry.isFile()) {
+        mkdirSync(output, { recursive: true }); cpSync(path, `${output}/${entry.name}`, { recursive: true }); found.push(entry.name)
+      }
+    }
+  }
+  if (!found.length) {
+    const record = supplemental.find(record => record.bomRef === label)
+    if (record) for (const item of record.files) {
+      const bytes = readFileSync(item.file)
+      if (sha(bytes) !== item.sha256) throw new Error(`수집 고지 무결성 불일치: ${item.file}`)
+      mkdirSync(output, { recursive: true }); cpSync(item.file, `${output}/${item.file.split('/').at(-1)}`); found.push(item.file.split('/').at(-1))
+    }
+    else if (workspaceMit) {
+      mkdirSync(output, { recursive: true }); cpSync('.upstream/build-source/LICENSE', `${output}/WORKSPACE-MIT.txt`); found.push('WORKSPACE-MIT.txt')
+    }
+  }
+  if (!found.length) missing.push(label)
+  return found
+}
+for (const [group, lockPath] of [['app', 'package-lock.json'], ['studio', '.upstream/build-source/rhwp-studio/package-lock.json']]) {
+  const lock = JSON.parse(readFileSync(lockPath))
+  for (const [path, record] of Object.entries(lock.packages)) {
+    if (!path.includes('node_modules/') || record.link) continue
+    const name = record.name ?? path.split('node_modules/').at(-1)
+    const id = `npm:${group}:${name}@${record.version}`
+    const source = `${dirname(lockPath)}/${path}`
+    if (!existsSync(source)) { if (!record.optional) missing.push(`${id}: 설치 경로 없음`); continue }
+    const output = `${app}/licenses/npm/${group}/${name}/${record.version}`
+    const files = notices(source, output, id)
+    components.push({ type: 'library', name, version: record.version, 'bom-ref': id, purl: `pkg:npm/${name.replace('@', '%40')}@${record.version}`, scope: record.dev ? 'optional' : 'required', licenses: [{ license: { name: record.license ?? 'NOASSERTION' } }], properties: [{ name: 'rhwp:notice-files', value: files.join(',') }, { name: 'rhwp:lockfile', value: lockPath }] })
+  }
+}
+const cargo = JSON.parse(readFileSync('artifacts/p6-cargo-metadata.json'))
+for (const item of cargo.packages) {
+  const source = dirname(item.manifest_path)
+  const id = `cargo:${item.name}@${item.version}`
+  const files = notices(source, `${app}/licenses/cargo/${item.name}/${item.version}`, id, item.source === null && item.license === 'MIT')
+  components.push({ type: 'library', name: item.name, version: item.version, 'bom-ref': id, purl: `pkg:cargo/${item.name}@${item.version}`, licenses: [{ license: { name: item.license ?? 'NOASSERTION' } }], properties: [{ name: 'rhwp:notice-files', value: files.join(',') }, { name: 'rhwp:scope', value: 'conservative Cargo lock graph; includes native/build dependencies' }] })
+}
+for (const name of readdirSync('js/studio/fonts').filter(n => n.endsWith('.woff2'))) {
+  const families = { NotoSansKR: 'notosanskr', NotoSerifKR: 'notoserifkr', NanumGothicCoding: 'nanumgothiccoding', NanumGothic: 'nanumgothic', NanumMyeongjo: 'nanummyeongjo', GowunBatang: 'gowunbatang', GowunDodum: 'gowundodum', Pretendard: 'pretendard', D2Coding: 'd2coding', SpoqaHanSans: 'spoqa', LatinModernMath: 'latin-modern-math', Cafe24: 'cafe24' }
+  const family = Object.keys(families).find(prefix => name.startsWith(prefix))
+  const notice = family ? `licenses/fonts/${families[family]}.txt` : name.startsWith('SourceHan') ? 'js/studio/fonts/SourceHanSerifK-OFL.txt' : name.startsWith('Happiness') ? 'js/studio/licenses/HappinessSans-License.pdf' : ''
+  if (!notice || !existsSync(`${app}/${notice}`)) missing.push(`font:${name}`)
+  components.push({ type: 'file', name, 'bom-ref': `font:${name}`, hashes: [{ alg: 'SHA-256', content: sha(readFileSync(`js/studio/fonts/${name}`)) }], properties: [{ name: 'rhwp:notice-file', value: notice || 'NOASSERTION' }] })
+}
+const blockers = [
+  'CanvasKit WASM 내부 전이 코드의 전체 NOTICE 대조 미완료',
+  ...missing.map(label => `개별 고지 미확보: ${label}`),
+]
+const sbom = { bomFormat: 'CycloneDX', specVersion: '1.6', version: 1, metadata: { component: { type: 'application', name: pkg.name, version: pkg.version, licenses: [{ license: { id: 'AGPL-3.0-or-later' } }] } }, components }
+writeFileSync(`${app}/SBOM.cdx.json`, JSON.stringify(sbom, null, 2) + '\n')
+writeFileSync(`${app}/RELEASE-STATUS.json`, JSON.stringify({ status: 'candidate-not-for-production', blockers, toolchain: { node: process.version }, sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), sourceDirty: execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() !== '' }, null, 2) + '\n')
+const hashes = {}
+function walk(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const path = `${dir}/${entry.name}`
+    if (lstatSync(path).isSymbolicLink()) throw new Error(`심볼릭 링크 배포 금지: ${path}`)
+    if (entry.isDirectory()) walk(path)
+    else {
+      const name = relative(app, path).replaceAll('\\', '/')
+      if (/\.php$/i.test(name) && !/^(appinfo|lib|templates)\//.test(name)) throw new Error(`실행 가능한 시험/도구 PHP 배포 금지: ${name}`)
+      if (/(^|\/)(\.env|\.git|node_modules)(\/|$)/.test(name)) throw new Error(`비배포 경로: ${name}`)
+      hashes[name] = sha(readFileSync(path))
+    }
+  }
+}
+walk(app)
+writeFileSync(`${app}/MANIFEST.sha256`, Object.entries(hashes).map(([path, hash]) => `${hash}  ${path}`).join('\n') + '\n')
+cpSync(`${app}/SBOM.cdx.json`, 'artifacts/p6-sbom.cdx.json')
+cpSync(`${app}/RELEASE-STATUS.json`, 'artifacts/p6-release-status.json')
+cpSync(`${app}/MANIFEST.sha256`, 'artifacts/p6-manifest.sha256')
+const archive = `${pkg.name}-${pkg.version}-candidate.tar.gz`
+execFileSync('tar', ['--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '-czf', `artifacts/${archive}`, '-C', root, pkg.name])
+writeFileSync(`artifacts/${archive}.sha256`, `${sha(readFileSync(`artifacts/${archive}`))}  ${archive}\n`)
+writeFileSync('artifacts/p6-package.json', JSON.stringify({ archive, bytes: lstatSync(`artifacts/${archive}`).size, files: Object.keys(hashes).length, components: components.length, blockers }, null, 2) + '\n')
+console.log(JSON.stringify({ archive, files: Object.keys(hashes).length, components: components.length, blockers: blockers.length }))
