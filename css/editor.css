@@ -7,3 +7,10 @@
 #rhwp-editor { flex: 1; min-height: 320px; }
 #rhwp-editor iframe { display: block; border: 0; }
 #save-status { font-weight: bold; }
+#document-mode { font-weight: bold; }
+.rhwp-controls a { display: inline-flex; align-items: center; min-height: 44px; }
+#rhwp-host :focus-visible { outline: 2px solid var(--color-main-text); outline-offset: 3px; }
+@media (max-width: 700px) {
+  #rhwp-host { height: auto; min-height: 100dvh; }
+  #rhwp-editor { height: 70dvh; flex: none; }
+}

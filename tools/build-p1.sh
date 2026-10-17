@@ -11,3 +11,4 @@ cd /workspace
 node tools/package-studio.mjs
 .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-poc.mjs
 .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-editor.mjs
+.upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-files.mjs

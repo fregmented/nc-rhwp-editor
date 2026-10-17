@@ -1,4 +1,4 @@
-name: P0·P1·P2·P3 Docker 검증
+name: P0·P1·P2·P3·P4 Docker 검증
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -43,6 +43,9 @@ jobs:
       - name: P3 편집기 저장·재열기·실패 복구
         shell: pwsh
         run: ./tools/run-p3.ps1 -SkipP1
+      - name: P4 Files 액션·권한 UI·목록 갱신
+        shell: pwsh
+        run: ./tools/run-p4.ps1 -SkipP1
       - name: 테스트 환경 종료
         if: always()
         run: docker compose -f compose.yaml -f compose.p1.yaml down
@@ -50,5 +53,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: p0-p1-p2-p3-evidence
+          name: p0-p1-p2-p3-p4-evidence
           path: artifacts/

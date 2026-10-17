@@ -1,11 +1,15 @@
 import { FileApiError, NextcloudFileClient, type FileMeta } from './api/nextcloud-file-client.js'
 import { RhwpAdapter } from './adapters/rhwp-adapter.js'
+import { generateUrl } from '@nextcloud/router'
+import { announceSaved } from './files-sync.js'
 
 const root = document.querySelector<HTMLElement>('#rhwp-host')!
 const save = document.querySelector<HTMLButtonElement>('#save')!
 const copy = document.querySelector<HTMLButtonElement>('#copy')!
 const status = document.querySelector<HTMLElement>('#save-status')!
 document.querySelector<HTMLAnchorElement>('#reopen')!.href = location.href
+document.querySelector<HTMLAnchorElement>('#files-link')!.href = generateUrl('/apps/files/')
+document.querySelector<HTMLAnchorElement>('#login-link')!.href = generateUrl('/login')
 let adapter: RhwpAdapter | undefined
 let meta: FileMeta | undefined
 let busy = false
@@ -19,7 +23,7 @@ function controls(): void {
   root.setAttribute('aria-busy', String(busy))
 }
 
-function message(error: unknown): string {
+function message(error: unknown, opening = false): string {
   if (!(error instanceof FileApiError)) return '편집기 작업에 실패했습니다.'
   if (error.status === 401 || error.status === 403 || (error.status === 412 && error.code !== 'revision_conflict' && error.code !== 'open_conflict')) {
     return '로그인 세션 또는 권한을 확인하세요. 별도 창에서 다시 로그인한 뒤 재시도할 수 있습니다.'
@@ -28,9 +32,12 @@ function message(error: unknown): string {
   if (error.status === 423) return '파일이 잠겨 있습니다. 잠시 후 다시 저장하세요.'
   if (error.status === 404) return '파일이 삭제되었거나 접근 권한이 회수되었습니다.'
   if (error.status === 413) return '문서 크기 제한을 초과했습니다.'
+  if (error.status === 415 || error.status === 422) return '지원하지 않거나 손상된 문서입니다. 원본 형식과 파일 상태를 확인하세요.'
   if (error.status === 507) return 'Nextcloud 저장 공간이 부족합니다.'
   if (error.code === 'invalid_save_response') return '저장 응답을 확인할 수 없습니다. 최신 원본을 별도 창에서 확인하세요.'
-  return '통신 또는 서버 오류입니다. 저장 결과를 확인할 수 없으므로 최신 원본을 별도 창에서 확인하세요.'
+  return opening
+    ? '통신 또는 서버 오류로 문서를 열지 못했습니다. 로그인 상태와 연결을 확인한 뒤 다시 여세요.'
+    : '통신 또는 서버 오류입니다. 저장 결과를 확인할 수 없으므로 최신 원본을 별도 창에서 확인하세요.'
 }
 
 async function operation(upload: boolean): Promise<void> {
@@ -47,6 +54,7 @@ async function operation(upload: boolean): Promise<void> {
     if (upload) {
       meta = await client.save(bytes, meta)
       persisted = true
+      announceSaved(meta.fileId)
       await adapter.notifyPersisted(meta.name)
       uncertain = false
       status.textContent = 'Nextcloud에 저장했습니다.'
@@ -85,9 +93,15 @@ async function start(): Promise<void> {
   await adapter.open(opened.content, opened.meta.name)
   meta = opened.meta
   document.querySelector<HTMLElement>('#document-name')!.textContent = meta.name
+  document.querySelector<HTMLElement>('#document-mode')!.textContent = meta.canUpdate ? '편집' : '열람 전용'
   status.textContent = meta.canUpdate
     ? '문서를 열었습니다. 편집 후 Nextcloud에 저장하세요.'
     : '열람 전용: 원본 저장 권한이 없습니다. 편집 사본 다운로드만 가능합니다.'
   controls()
 }
-void start().catch(error => { status.textContent = `열기 실패: ${message(error)}` })
+void start().catch(error => {
+  document.querySelector<HTMLElement>('#document-mode')!.textContent = '열기 불가'
+  status.setAttribute('role', 'alert')
+  status.textContent = `열기 실패: ${message(error, true)}`
+  status.focus({ preventScroll: true })
+})
