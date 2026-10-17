@@ -320,6 +320,15 @@ interface RhwpAdapter {
 다음 작업:
 ```
 
+### 개발 규칙 정비 (2026-10-17)
+
+- [x] `AGENT.md`에 커밋 제목의 카테고리·범위 형식과 상세 본문 작성 규칙, 작성 예시를 추가했다.
+- [x] `main`의 기존 커밋 3개에 카테고리와 상세 본문을 소급 적용하고, `docs/P1-report.md`의 기준 커밋 참조를 새 해시로 갱신했다.
+- 검증 근거: `git diff --check` 통과 및 문서 diff 검토. 과거 커밋별 Git tree와 작성자·커미터 정보 및 일시가 동일함을 확인했다. Docker 실행 테스트는 문서·메시지만 변경하여 재실행하지 않았으며 실행 동작은 **미검증**이다.
+- 이전 이력 보존: `refs/backup/commit-messages-20261017`에 재작성 전 `main`을 보존했다. 해시 대응표와 재작성·검사 스크립트는 Git 제외 경로인 `artifacts/commit-message-rewrite.json`, `artifacts/reword-commits.mjs`에 남긴다.
+- 남은 위험: 메시지 형식의 자동 검증은 포함하지 않으므로 커밋 전 스테이징된 diff와 메시지를 대조한다.
+- 다음 작업: 이후 커밋에 규칙을 적용하고, 앱 구현은 기존 P2 계획을 따른다.
+
 ## 9. 참조 문서
 
 - RHWP 공식 저장소: <https://github.com/edwardkim/rhwp>

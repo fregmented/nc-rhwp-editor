@@ -4,7 +4,7 @@
 
 검증일: 2026-10-17 (Asia/Seoul)
 
-기준 앱 커밋: `91631ae2a868dd31a298831b6fc2fa89fdc9b712` 위의 P1 작업 트리 변경
+기준 앱 커밋: `d7596d6694e1618fd2fedb4a453f8ceb6c5fb982` 위의 P1 작업 트리 변경
 
 RHWP: `1a76570e833917d15817415a53c09ad61ab3203f` / SDK·Studio·WASM 0.8.7
 
