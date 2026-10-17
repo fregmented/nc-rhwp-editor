@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+  <id>rhwp</id>
+  <name>RHWP</name>
+  <summary>자체 호스팅 HWP/HWPX 편집기 개발 골격</summary>
+  <description>Nextcloud RHWP 통합 개발용 앱입니다. 현재 문서 열기와 저장 기능은 제공하지 않습니다.</description>
+  <version>0.0.1</version>
+  <licence>agpl</licence>
+  <author>Nextcloud RHWP contributors</author>
+  <namespace>Rhwp</namespace>
+  <category>office</category>
+  <dependencies>
+    <php min-version="8.3"/>
+    <nextcloud min-version="35" max-version="35"/>
+  </dependencies>
+</info>

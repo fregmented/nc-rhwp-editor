@@ -1,0 +1,20 @@
+{
+  "name": "nextcloud-rhwp",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.14.0" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:sdk": "node --test tests/frontend/sdk-contract.test.mjs",
+    "fixtures": "node tools/fixtures.mjs",
+    "verify:upstream": "node tools/upstream.mjs verify",
+    "lock:upstream": "node tools/upstream.mjs record",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@nextcloud/files": "4.0.0",
+    "@rhwp/editor": "file:.upstream/build-source/npm/editor"
+  },
+  "devDependencies": { "typescript": "7.0.2" }
+}

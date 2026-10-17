@@ -1,0 +1,37 @@
+name: P0 Docker 검증
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  p0:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 고정 업스트림 확보
+        shell: pwsh
+        run: ./tools/fetch-upstream.ps1
+      - name: 로컬 환경 준비
+        run: node tools/init-env.mjs
+      - name: 타입 및 SDK 계약
+        run: |
+          mkdir -p artifacts
+          docker compose run --rm node sh -c 'npm ci --no-audit --no-fund && npm run verify:upstream && npm run typecheck && npm run test:sdk && node --test .upstream/build-source/npm/editor/tests/*.test.mjs' > artifacts/node-checks.log 2>&1
+      - name: WASM 재현 빌드
+        run: docker compose run --rm rust sh /workspace/tools/build-wasm.sh > artifacts/wasm-build.log 2>&1
+      - name: Studio 재현 빌드
+        run: docker compose run --rm node sh /workspace/tools/build-studio.sh > artifacts/studio-build.log 2>&1
+      - name: 공개 코퍼스 및 NC 35
+        run: |
+          docker compose run --rm node node tools/public-fixtures.mjs
+          docker compose up -d --wait nextcloud
+          docker compose exec -T -u www-data nextcloud sh /p0-tools/check-php.sh > artifacts/php-checks.log 2>&1
+      - name: 테스트 환경 종료
+        if: always()
+        run: docker compose down
+      - name: 시험 증거
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: p0-evidence
+          path: artifacts/

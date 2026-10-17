@@ -1,0 +1,25 @@
+{
+  "repository": "https://github.com/edwardkim/rhwp",
+  "revision": "1a76570e833917d15817415a53c09ad61ab3203f",
+  "sdk": "0.8.7",
+  "studio": "0.8.7",
+  "wasm": "0.8.7",
+  "rust": "1.93.1",
+  "wasmPack": "0.15.0",
+  "files": {
+    "Cargo.lock": "f24e98940a42000cea09500bea090cc571773e761c3d068769227e82a0e2f024",
+    "Cargo.toml": "17d3f9d347d3d5c1011e3299ac85f640d9f31e854e442c4696f55da85809700b",
+    "rust-toolchain.toml": "a4e0fa252c4ca8f5dcc75288ac7c4ead972ce5755d7aa3a9c895eabc922bc24f",
+    "rhwp-studio/package-lock.json": "400d43cd0a7311c8e29b7a87308d6dbdd1750dddc295e7474c0142c82143689c",
+    "rhwp-studio/package.json": "6d0657b183dc1218845b67675f21be2a93240e394b98c21e196a256b69f69514",
+    "rhwp-studio/vite.config.ts": "e3c3cdafceb1a736407832226dba31057700c2f4bc58ee5c75ac6166fb9eb2e6",
+    "npm/editor/package.json": "39c9930d7b63ade9ef23d29f26e99b78060cd3c93a2f6b0bbe198e3d492061a0",
+    "npm/editor/index.js": "c9fab3743e713c46fd72c20f798333a4e70021ed7fcc7bdc56f0e144dd7b9431",
+    "npm/editor/index.d.ts": "6b8a88ff8c43c0df024e0c9013f87520d8831890393be9ced890363742514471",
+    "npm/editor/transport.js": "2ee9f915e70b9621b90fd9f578c269a085757da85565ee649877832e312c7877",
+    "npm/editor/document-agent-contract.js": "9319ec9ddaec5c0a33cc45d24ff03122b1c9191b127dda2086621ac86b9655f1",
+    "LICENSE": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b",
+    "THIRD_PARTY_LICENSES.md": "bb40fa5d0fa44bf2ff8b2b5dd7085562b58557a69eaa08b6bb5a4fc94252af88",
+    "saved/blank2010.hwp": "43f472751fafefb8c66b0f831660ebed51e443a46bebe44c75bba918154ce4c9"
+  }
+}

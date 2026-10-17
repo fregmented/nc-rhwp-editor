@@ -1,0 +1,44 @@
+name: nc-rhwp-p0
+services:
+  nextcloud:
+    image: nextcloud:35.0.0-apache@sha256:23c101539e295aaf83888c9c1cae7df3fb6ce80b9ea9310248dad46af8c89936
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: p0-admin
+      NEXTCLOUD_ADMIN_PASSWORD: ${P0_ADMIN_PASSWORD:?Run node tools/init-env.mjs}
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1
+      P0_USER_PASSWORD: ${P0_USER_PASSWORD:?Run node tools/init-env.mjs}
+    volumes:
+      - nc-html:/var/www/html
+      - ./appinfo:/p0-app/appinfo:ro
+      - ./lib:/p0-app/lib:ro
+      - ./tests/php:/p0-tests:ro
+      - ./tools:/p0-tools:ro
+      - ./test_samples:/test_samples:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@json_decode(file_get_contents('http://localhost/status.php'), true)['installed'] === true ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+  node:
+    image: node:24.14.0-bookworm@sha256:5a593d74b632d1c6f816457477b6819760e13624455d587eef0fa418c8d0777b
+    profiles: [tools]
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+  rust:
+    image: rust:1.93.1-bookworm@sha256:7c4ae649a84014c467d79319bbf17ce2632ae8b8be123ac2fb2ea5be46823f31
+    profiles: [tools]
+    working_dir: /workspace/.upstream/build-source
+    volumes:
+      - .:/workspace
+      - cargo-cache:/usr/local/cargo/registry
+      - cargo-git:/usr/local/cargo/git
+      - cargo-bin:/usr/local/cargo/bin
+volumes:
+  nc-html:
+  cargo-cache:
+  cargo-git:
+  cargo-bin:

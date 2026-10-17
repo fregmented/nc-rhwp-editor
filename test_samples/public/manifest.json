@@ -1,0 +1,32 @@
+[
+  {
+    "name": "p0-basic.hwp",
+    "format": "hwp",
+    "bytes": 13312,
+    "sha256": "6a67241d954ceac6c5bb4df9264e7952eb0fba1ec4c151713d329c1b78e63f4d",
+    "source": "tools/public-fixtures.mjs + RHWP MIT blank template",
+    "license": "CC0-1.0 (생성 텍스트), MIT (RHWP 템플릿)",
+    "features": [
+      "일반 텍스트",
+      "단일 섹션"
+    ],
+    "selfReload": "PASS",
+    "hancomCompatibility": "NOT RUN",
+    "visualRoundtrip": "NOT RUN"
+  },
+  {
+    "name": "p0-basic.hwpx",
+    "format": "hwpx",
+    "bytes": 7358,
+    "sha256": "027ffdc82266e120c5d330d8c25ad8797a107a41b05f113113a3cd447f2679e5",
+    "source": "tools/public-fixtures.mjs + RHWP MIT blank template",
+    "license": "CC0-1.0 (생성 텍스트), MIT (RHWP 템플릿)",
+    "features": [
+      "일반 텍스트",
+      "단일 섹션"
+    ],
+    "selfReload": "PASS",
+    "hancomCompatibility": "NOT RUN",
+    "visualRoundtrip": "NOT RUN"
+  }
+]
