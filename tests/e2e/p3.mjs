@@ -1,3 +1,4 @@
+import { editorControl } from './editor-controls.mjs'
 import { chromium, firefox } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -73,8 +74,8 @@ try {
         }
         async function open(name) {
           await page.goto(editorUrl(name))
-          try { await page.locator('#copy:enabled').waitFor({ timeout: 120_000 }) }
-          catch (error) { console.error(await page.locator('#save-status').textContent(), errors, csp); throw error }
+          try { await (await editorControl(page, '#copy:enabled')).waitFor({ timeout: 120_000 }) }
+          catch (error) { console.error(await (await editorControl(page, '#save-status')).textContent(), errors, csp); throw error }
           return page.frames().find(frame => frame.url().includes('/studio?'))
         }
         async function edit(frame, marker) {
@@ -106,17 +107,17 @@ try {
           const gate = new Promise(resolve => { release = resolve })
           const handler = async route => { puts++; await gate; await route.continue() }
           await page.route(apiPattern(name), async route => route.request().method() === 'PUT' ? handler(route) : route.continue())
-          await page.locator('#save').click()
+          await (await editorControl(page, '#save')).click()
           await until(() => puts === 1, 'PUT 요청')
-          assert.equal(await page.locator('#save').isDisabled(), true)
+          assert.equal(await (await editorControl(page, '#save')).isDisabled(), true)
           assert.equal(await page.locator('#rhwp-editor iframe').evaluate(el => el.inert), true)
-          assert.equal(await page.evaluate(() => document.activeElement.id), 'save-status')
+          assert.equal(await page.locator('#rhwp-host').getAttribute('aria-busy'), 'true')
           assert.deepEqual((await drafts(page)).find(row => row.id === draft.id), draft, 'PUT 응답 전 draft 유지')
           await page.keyboard.type('SHOULD_NOT_APPEAR_DURING_SAVE')
-          await page.locator('#save').dispatchEvent('click')
+          await (await editorControl(page, '#save')).dispatchEvent('click')
           assert.equal(puts, 1)
           release()
-          await page.getByText('Nextcloud에 저장했습니다.', { exact: true }).waitFor()
+          await (await editorControl(page, '#save-status')).filter({ hasText: /^Nextcloud에 저장했습니다\.$/ }).waitFor()
           await page.unroute(apiPattern(name))
           assert.equal(puts, 1)
           assert.equal(await page.locator('#rhwp-editor iframe').evaluate(el => el.inert), false)
@@ -132,19 +133,19 @@ try {
           await edit(frame, `${marker}RETRY_`)
           await page.route(apiPattern(name), route => route.request().method() === 'PUT'
             ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"internal_error"}' }) : route.continue())
-          await page.locator('#save').click()
-          await page.locator('#save-status').filter({ hasText: '편집 내용을 유지' }).waitFor()
+          await (await editorControl(page, '#save')).click()
+          await (await editorControl(page, '#save-status')).filter({ hasText: '편집 내용을 유지' }).waitFor()
           assert.equal(hash((await get(name)).bytes), hash(saved.bytes))
           await warning(true)
           await page.unroute(apiPattern(name))
-          await page.locator('#save').click()
-          await page.getByText('Nextcloud에 저장했습니다.', { exact: true }).waitFor()
+          await (await editorControl(page, '#save')).click()
+          await (await editorControl(page, '#save-status')).filter({ hasText: /^Nextcloud에 저장했습니다\.$/ }).waitFor()
           assert.ok(text((await get(name)).bytes).includes(`${marker}RETRY_`))
           await warning(false)
           await open(name)
           // 다시 열린 엔진에서 export한 사본도 실제 저장 텍스트를 포함해야 한다.
           const downloadPromise = page.waitForEvent('download')
-          await page.locator('#copy').click()
+          await (await editorControl(page, '#copy')).click()
           const download = await downloadPromise
           const path = `artifacts/p3/${browserName}-${base.includes('subdir') ? 'subdir' : 'root'}.${format}`
           await download.saveAs(path)
@@ -168,13 +169,13 @@ try {
         try { updated.insertText(0, 0, 0, 'OTHER_WRITER_'); winner = Buffer.from(updated.exportHwpx()) } finally { updated.free() }
         const rival = await context.request.put(api('race.hwpx'), { headers: { requesttoken: token, 'Content-Type': 'application/octet-stream', 'If-Match': current.etag }, data: winner })
         assert.equal(rival.status(), 200)
-        await page.locator('#save').click()
-        await page.locator('#save-status').filter({ hasText: '충돌했습니다' }).waitFor()
+        await (await editorControl(page, '#save')).click()
+        await (await editorControl(page, '#save-status')).filter({ hasText: '충돌했습니다' }).waitFor()
         assert.equal(hash((await get('race.hwpx')).bytes), hash(winner))
         await warning(true)
         assert.deepEqual((await drafts(page)).find(row => row.id === originalDraft.id), originalDraft)
-        assert.equal(await page.locator('#copy').isEnabled(), true)
-        assert.equal(await page.locator('#reopen').getAttribute('target'), '_blank')
+        assert.equal(await (await editorControl(page, '#copy')).isEnabled(), true)
+        assert.equal(await (await editorControl(page, '#reopen')).getAttribute('target'), '_blank')
         // 실패 종류마다 엔진과 이미 생성된 draft를 유지한다.
         for (const failure of ['network', 'session', 'server', 'missing-etag']) {
           await page.route(apiPattern('race.hwpx'), async route => {
@@ -183,9 +184,9 @@ try {
             if (failure === 'missing-etag') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ fileId: ids['race.hwpx'], name: 'race.hwpx', format: 'hwpx', size: 100, etag: '"new"', canRead: true, canUpdate: true }) })
             return route.fulfill({ status: failure === 'session' ? 401 : 500, contentType: 'application/json', body: JSON.stringify({ code: failure }) })
           })
-          await page.locator('#save').click()
-          await until(async () => !await page.locator('#save').isDisabled(), '실패 후 재시도 가능')
-          assert.ok((await page.locator('#save-status').textContent()).includes('편집 내용을 유지'))
+          await (await editorControl(page, '#save')).click()
+          await until(async () => !await (await editorControl(page, '#save')).isDisabled(), '실패 후 재시도 가능')
+          assert.ok((await (await editorControl(page, '#save-status')).textContent()).includes('편집 내용을 유지'))
           await warning(true)
           assert.deepEqual((await drafts(page)).find(row => row.id === originalDraft.id), originalDraft)
           assert.equal(hash((await get('race.hwpx')).bytes), hash(winner))
@@ -193,7 +194,7 @@ try {
         }
         // 다운로드도 notifySaved를 호출하지 않는다.
         const copyPromise = page.waitForEvent('download')
-        await page.locator('#copy').click()
+        await (await editorControl(page, '#copy')).click()
         const conflictCopy = await copyPromise
         const copyPath = `artifacts/p3/conflict-${browserName}-${base.includes('subdir') ? 'subdir' : 'root'}.hwpx`
         await conflictCopy.saveAs(copyPath)
@@ -209,12 +210,12 @@ try {
         assert.equal(dialog.type(), 'beforeunload')
         await dialog.dismiss()
         assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin)
-        assert.equal(await page.locator('#copy').isEnabled(), true, '종료 취소 후 편집 화면 유지')
+        assert.equal(await (await editorControl(page, '#copy')).isEnabled(), true, '종료 취소 후 편집 화면 유지')
         // 실제 만료: 쿠키를 제거한 뒤 서버가 거절한 응답도 dirty/draft를 유지해야 한다.
         await context.clearCookies()
         page.once('dialog', dialog => { console.error('예상하지 않은 세션 만료 자동 이탈'); void dialog.dismiss() })
-        await page.locator('#save').click()
-        await until(async () => !await page.locator('#save').isDisabled(), '세션 만료 후 UI 복구')
+        await (await editorControl(page, '#save')).click()
+        await until(async () => !await (await editorControl(page, '#save')).isDisabled(), '세션 만료 후 UI 복구')
         await warning(true)
         assert.deepEqual((await drafts(page)).find(row => row.id === originalDraft.id), originalDraft)
         results.push({ base, browser: browserName, conflict: true, failures: ['network', 'session-401', 'server-500', 'missing-etag', 'expired-session'], draftRetained: true, closeCancelled: true })
@@ -234,22 +235,22 @@ try {
           await ro.locator('button[type="submit"]').click()
           await ro.waitForURL(url => !url.pathname.includes('/login'))
           await ro.goto(editorUrl('read.hwp'))
-          await ro.locator('#copy:enabled').waitFor({ timeout: 120_000 })
-          assert.equal(await ro.locator('#save').isDisabled(), true)
-          assert.ok((await ro.locator('#save-status').textContent()).includes('열람 전용'))
+          await (await editorControl(ro, '#copy:enabled')).waitFor({ timeout: 120_000 })
+          assert.equal(await (await editorControl(ro, '#save')).isDisabled(), true)
+          assert.ok((await (await editorControl(ro, '#save-status')).textContent()).includes('열람 전용'))
           const requests = []
           ro.on('request', request => { if (request.method() === 'PUT') requests.push(request.url()) })
-          await ro.locator('#save').evaluate(el => { el.disabled = false; el.click() })
+          await (await editorControl(ro, '#save')).evaluate(el => { el.disabled = false; el.click() })
           assert.deepEqual(requests, [])
           await ro.goto(editorUrl('private.hwpx'))
-          await ro.locator('#save-status').filter({ hasText: '열기 실패' }).waitFor()
-          assert.equal(await ro.locator('#save').isDisabled(), true)
+          await (await editorControl(ro, '#save-status')).filter({ hasText: '열기 실패' }).waitFor()
+          assert.equal(await (await editorControl(ro, '#save')).isDisabled(), true)
           assert.equal(ro.frames().length, 1)
           results.push({ base, browser: browserName, readonlySaveBlocked: true, unauthorizedOpenBlocked: true, externalRequests: external.length, cspErrors: csp.length })
         } finally { await readonly.close() }
         console.log(`PASS: P3 ${browserName} ${base} 저장/재열기/충돌/실패/draft/종료/읽기전용`)
       } catch (error) {
-        if (page) { console.error(await page.locator('#save-status').textContent().catch(() => '상태 없음')); await page.screenshot({ path: 'artifacts/p3/failure.png' }).catch(() => {}) }
+        if (page) { console.error(await (await editorControl(page, '#save-status')).textContent().catch(() => '상태 없음')); await page.screenshot({ path: 'artifacts/p3/failure.png' }).catch(() => {}) }
         throw error
       } finally { await context.close(); await browser.close() }
     }

@@ -1,3 +1,4 @@
+import { editorControl } from './editor-controls.mjs'
 import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -21,7 +22,7 @@ async function launch(page, context, name) {
   const popup = context.waitForEvent('page')
   await page.getByRole('menuitem', { name: 'RHWP를 새 창에서 열기', exact: true }).click()
   const editor = await popup
-  try { await expect(editor.locator('#copy')).toBeEnabled({ timeout: 120_000 }) }
+  try { await expect((await editorControl(editor, '#copy'))).toBeEnabled({ timeout: 120_000 }) }
   catch (error) {
     console.error('편집기 열기 실패', editor.url(), await editor.locator('body').innerText())
     await editor.screenshot({path:'artifacts/p4/open-failure.png'})
@@ -52,7 +53,7 @@ async function cancelClose(page) {
   assert.equal(warning.type(), 'beforeunload')
   await warning.dismiss()
   assert.equal(page.isClosed(), false)
-  await expect(page.locator('#save')).toBeEnabled()
+  await expect((await editorControl(page, '#save'))).toBeEnabled()
 }
 try {
   for (const base of ['https://nextcloud', 'https://nextcloud-subdir/nextcloud']) {
@@ -103,13 +104,13 @@ try {
         const b = await login('p0-b')
         const readOnly = await launch(b.page, b.context, 'read.hwp')
         await expect(readOnly.locator('#document-mode')).toHaveText('열람 전용')
-        await expect(readOnly.locator('#save')).toBeDisabled()
+        await expect((await editorControl(readOnly, '#save'))).toBeDisabled()
         await readOnly.screenshot({ path: `artifacts/p4/${browserName}-${install}-readonly.png` })
         await readOnly.close()
         // 쓰기 공유의 UI는 서버 canUpdate를 따른다.
         const shared = await launch(b.page, b.context, 'update.hwpx')
         await expect(shared.locator('#document-mode')).toHaveText('편집')
-        await expect(shared.locator('#save')).toBeEnabled()
+        await expect((await editorControl(shared, '#save'))).toBeEnabled()
         await shared.close()
         for (const [name, format] of [['owner.hwp', 'hwp'], ['update.hwpx', 'hwpx']]) {
           const cell = row(a.page, name).locator('[data-cy-files-list-row-mtime] .nc-datetime')
@@ -121,12 +122,12 @@ try {
           const marker = `P4_${browserName}_${install}_${format}_`
           await edit(editor, marker)
           await editor.keyboard.press('Escape')
-          await expect(editor.locator('#save')).toBeEnabled()
+          await expect((await editorControl(editor, '#save'))).toBeEnabled()
           await cancelReload(editor)
           await cancelClose(editor)
           const refreshed = a.page.waitForResponse(response => response.request().method() === 'PROPFIND' && response.url().includes(name) && response.status() === 207)
-          await editor.locator('#save').click()
-          await expect(editor.locator('#save-status')).toHaveText('Nextcloud에 저장했습니다.', { timeout: 120_000 })
+          await (await editorControl(editor, '#save')).click()
+          await expect((await editorControl(editor, '#save-status'))).toHaveText('Nextcloud에 저장했습니다.', { timeout: 120_000 })
           const davResponse = await refreshed
           assert.ok((await davResponse.text()).includes('getlastmodified'))
           await expect(cell).not.toHaveAttribute('title', beforeTime)
@@ -150,11 +151,11 @@ try {
         const invalidPromise = a.context.waitForEvent('page')
         await a.page.getByRole('menuitem', {name:'RHWP를 새 창에서 열기',exact:true}).click()
         const invalid = await invalidPromise
-        await expect(invalid.locator('#save-status')).toContainText('열기 실패')
-        await expect(invalid.locator('#save-status')).toHaveAttribute('role','alert')
+        await expect((await editorControl(invalid, '#save-status'))).toContainText('열기 실패')
+        await expect((await editorControl(invalid, '#save-status'))).toHaveAttribute('role','alert')
         assert.equal(await invalid.evaluate(() => document.activeElement.id),'save-status')
-        await expect(invalid.locator('#save')).toBeDisabled()
-        await expect(invalid.locator('#files-link')).toHaveAttribute('target','_blank')
+        await expect((await editorControl(invalid, '#save'))).toBeDisabled()
+        await expect((await editorControl(invalid, '#files-link'))).toHaveAttribute('target','_blank')
         await invalid.screenshot({path:`artifacts/p4/${browserName}-${install}-error.png`})
         await invalid.close()
         await a.page.screenshot({path:`artifacts/p4/${browserName}-${install}-files.png`})

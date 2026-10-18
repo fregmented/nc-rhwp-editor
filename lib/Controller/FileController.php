@@ -56,8 +56,8 @@ final class FileController extends Controller {
     }
 
     #[NoAdminRequired]
-    public function copy(int $fileId, string $name): Response {
-        return $this->respond(function () use ($fileId, $name): Response {
+    public function copy(int $fileId, string $name, ?int $folderId = null, ?int $overwriteId = null): Response {
+        return $this->respond(function () use ($fileId, $name, $folderId, $overwriteId): Response {
             if (strtolower(trim(explode(';', $this->request->getHeader('Content-Type'))[0])) !== 'application/octet-stream') {
                 throw new ApiException(415, 'unsupported_content_type', 'application/octet-stream 형식이 필요합니다.');
             }
@@ -68,9 +68,20 @@ final class FileController extends Controller {
             // NC 35 Request::__get('put')의 공개 프레임워크 본문 경로.
             // @phpstan-ignore property.notFound
             $input = $this->request->put;
-            try { return $this->json($this->documents->saveAs($fileId, $name, $this->request->getHeader('If-None-Match'), $input), 201); }
+            try { return $this->json($this->documents->saveAs($fileId, $name, $this->request->getHeader('If-None-Match'), $input, $folderId,
+                $this->request->getHeader('If-Match') ?: null, $overwriteId), $this->request->getHeader('If-Match') === '' ? 201 : 200); }
             finally { if (is_resource($input)) { fclose($input); } }
         });
+    }
+
+    #[NoAdminRequired]
+    public function browse(int $fileId, ?int $folderId = null, string $search = '', int $offset = 0): Response {
+        return $this->respond(fn() => new JSONResponse($this->documents->browse($fileId, $folderId, $search, $offset)));
+    }
+
+    #[NoAdminRequired]
+    public function target(int $fileId, string $name, ?int $folderId = null): Response {
+        return $this->respond(fn() => new JSONResponse($this->documents->target($fileId, $name, $folderId)));
     }
 
     /** @param 200|201 $status */

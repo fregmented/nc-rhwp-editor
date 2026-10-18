@@ -2,6 +2,15 @@ import axios, { isAxiosError } from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
 export type DocumentFormat = 'hwp' | 'hwpx'
+export interface FolderListing {
+  id: number
+  path: string
+  parentId: number | null
+  canCreate: boolean
+  entries: { id: number; name: string; type: 'folder' | 'file'; canUpdate: boolean }[]
+  total: number
+  offset: number
+}
 export interface FileMeta {
   fileId: number
   name: string
@@ -47,14 +56,42 @@ export class NextcloudFileClient {
 
   useFile(fileId: number): void { this.fileId = fileId }
 
-  async saveAs(bytes: Uint8Array, name: string): Promise<FileMeta> {
+  async browse(folderId?: number, search = '', offset = 0): Promise<FolderListing> {
+    try {
+      const { data } = await axios.get<FolderListing>(generateUrl('/apps/nc-rhwp-editor/api/folders'), {
+        params: { fileId: this.fileId, folderId, search, offset },
+      })
+      if (!data || !Number.isSafeInteger(data.id) || data.id <= 0 || typeof data.path !== 'string'
+        || (data.parentId !== null && (!Number.isSafeInteger(data.parentId) || data.parentId <= 0))
+        || typeof data.canCreate !== 'boolean' || !Array.isArray(data.entries)
+        || !Number.isSafeInteger(data.total) || !Number.isSafeInteger(data.offset)
+        || data.total < 0 || data.offset < 0 || data.entries.some(entry => !Number.isSafeInteger(entry.id) || entry.id <= 0
+          || typeof entry.name !== 'string' || typeof entry.canUpdate !== 'boolean' || !['folder', 'file'].includes(entry.type))) {
+        throw new FileApiError(0, 'invalid_response')
+      }
+      return data
+    } catch (error) { return apiError(error) }
+  }
+
+  async target(name: string, folderId?: number): Promise<FileMeta | undefined> {
+    try {
+      const { data } = await axios.get(this.url('target'), { params: { name, folderId } })
+      if (data?.exists === false) return
+      if (data?.exists !== true || !Number.isSafeInteger(data.meta?.fileId) || data.meta.fileId <= 0) throw new FileApiError(0, 'invalid_response')
+      return metadata(data.meta, data.meta.fileId)
+    } catch (error) { return apiError(error) }
+  }
+
+  async saveAs(bytes: Uint8Array, name: string, folderId?: number, overwrite?: FileMeta): Promise<FileMeta> {
     try {
       const response = await axios.put(this.url('copy'), bytes, {
-        params: { name }, headers: { 'Content-Type': 'application/octet-stream', 'If-None-Match': '*' },
+        params: { name, folderId, overwriteId: overwrite?.fileId }, headers: { 'Content-Type': 'application/octet-stream',
+          ...(overwrite ? { 'If-Match': overwrite.etag } : { 'If-None-Match': '*' }) },
       })
       const id = response.data?.fileId
-      if (response.status !== 201 || !Number.isSafeInteger(id) || id <= 0) throw new FileApiError(0, 'invalid_save_response')
+      if (response.status !== (overwrite ? 200 : 201) || !Number.isSafeInteger(id) || id <= 0) throw new FileApiError(0, 'invalid_save_response')
       const saved = metadata(response.data, id)
+      if (overwrite && saved.fileId !== overwrite.fileId) throw new FileApiError(0, 'invalid_save_response')
       if (response.headers.etag !== saved.etag) throw new FileApiError(0, 'invalid_save_response')
       return saved
     } catch (error) { return apiError(error) }

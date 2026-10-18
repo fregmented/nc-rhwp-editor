@@ -1,3 +1,4 @@
+import { editorControl } from './editor-controls.mjs'
 import { chromium, firefox } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -28,7 +29,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     for (const format of ['hwp', 'hwpx']) {
       const id = ids[format === 'hwp' ? 'owner.hwp' : 'update.hwpx']
       await page.goto(`${base}/index.php/apps/nc-rhwp-editor/editor/${id}`)
-      await page.locator('#save:enabled').waitFor({ timeout: 120_000 })
+      await (await editorControl(page, '#save:enabled')).waitFor({ timeout: 120_000 })
       const frame = page.frames().find(f => f.url().includes('/studio?'))
       assert.equal(new URL(frame.url()).origin, new URL(base).origin)
       const marker = `P6_${name}_${format}_${Date.now()}_`
@@ -40,15 +41,15 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
       assert.match(old.headers()['cache-control'], /no-store/)
       assert.equal(old.headers()['x-content-type-options'], 'nosniff')
       const bytes = await old.body(), etag = old.headers().etag
-      await page.locator('#save').click()
-      await page.getByText('Nextcloud에 저장했습니다.', { exact: true }).waitFor({ timeout: 60_000 })
+      await (await editorControl(page, '#save')).click()
+      await (await editorControl(page, '#save-status')).filter({ hasText: /^Nextcloud에 저장했습니다\.$/ }).waitFor({ timeout: 60_000 })
       const current = await context.request.get(api, { headers: { requesttoken: token } })
       assert.equal(current.status(), 200); assert.notEqual(current.headers().etag, etag)
       const doc = new HwpDocument(await current.body())
       try { assert.ok(doc.getTextFileUnicode().includes(marker)) } finally { doc.free() }
       const stale = await context.request.put(api, { headers: { requesttoken: token, 'Content-Type': 'application/octet-stream', 'If-Match': etag }, data: bytes })
       assert.equal(stale.status(), 412)
-      await page.reload(); await page.locator('#save:enabled').waitFor({ timeout: 120_000 })
+      await page.reload(); await (await editorControl(page, '#save:enabled')).waitFor({ timeout: 120_000 })
       assert.deepEqual(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r => r.scope)), [])
       results.push({ browser: name, format, primaryS3: storage, httpsReverseProxySubdir: true, editedBytesReloaded: true, staleRejected: true, serviceWorkers: 0 })
     }

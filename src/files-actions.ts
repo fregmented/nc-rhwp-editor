@@ -1,8 +1,9 @@
-import { FileType, Permission, registerFileAction, type IFileAction, type INode } from '@nextcloud/files'
+import { DefaultType, FileType, Permission, registerFileAction, type IFileAction, type INode } from '@nextcloud/files'
 import { getClient, getDefaultPropfind, resultToNode } from '@nextcloud/files/dav'
 import { emit } from '@nextcloud/event-bus'
 import { generateUrl } from '@nextcloud/router'
 import { openFilesChannel } from './files-sync.js'
+import { openEditorModal } from './editor-modal.js'
 
 const opened = new Map<string, INode>()
 const refreshing = new Set<string>()
@@ -60,6 +61,21 @@ const action = {
 } satisfies IFileAction
 
 registerFileAction(action)
+registerFileAction({
+  ...action,
+  id: 'rhwp-preview',
+  displayName: () => 'RHWP 미리보기·편집',
+  title: () => 'RHWP 미리보기·편집',
+  default: DefaultType.DEFAULT,
+  order: 24,
+  exec: async ({ nodes }) => {
+    if (!canOpen(nodes)) return false
+    const node = nodes[0]!
+    opened.set(node.id!, node)
+    openEditorModal(node.id!, node.basename)
+    return null
+  },
+} satisfies IFileAction)
 const channel = openFilesChannel()
 if (channel) channel.onmessage = event => {
   const id: unknown = event.data?.fileId

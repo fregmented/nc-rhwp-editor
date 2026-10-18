@@ -1,0 +1,42 @@
+# 독립 DB/볼륨으로 이전 서버를 설치한다. 기존 NC 35 데이터에 downgrade하지 않는다.
+services:
+  nextcloud:
+    volumes:
+      - ./artifacts:/p7-artifacts
+  nextcloud-subdir:
+    volumes:
+      - ./artifacts:/p7-artifacts
+  nextcloud33:
+    extends:
+      file: compose.yaml
+      service: nextcloud
+    image: nextcloud:33.0.0-apache@sha256:e47a872971af3f2bef806761d665d35aea0a831461e29bcc1a2924b3ef71e421
+    ports: !override []
+    environment:
+      NEXTCLOUD_TRUSTED_DOMAINS: nextcloud33
+    volumes: !override
+      - p7-nc33:/var/www/html
+      - ./appinfo:/p0-app/appinfo:ro
+      - ./lib:/p0-app/lib:ro
+      - ./templates:/p0-app/templates:ro
+      - ./js:/p0-app/js:ro
+      - ./css:/p0-app/css:ro
+      - ./tests/php:/p0-tests:ro
+      - ./tools:/p0-tools:ro
+      - ./test_samples:/test_samples:ro
+      - ./artifacts:/p7-artifacts
+    entrypoint: [sh, /p0-tools/start-p1.sh]
+    command: [apache2-foreground]
+  nextcloud34:
+    extends:
+      file: compose.p7.yaml
+      service: nextcloud33
+    image: nextcloud:34.0.0-apache@sha256:d9e45dcd6b4bb7ea17b956ca79c4a769dbcd68c2852d70d37fe747cb3aa735a1
+    environment:
+      NEXTCLOUD_TRUSTED_DOMAINS: nextcloud34
+      P1_SUBDIR: '1'
+    volumes:
+      - p7-nc34:/var/www/html
+volumes:
+  p7-nc33:
+  p7-nc34:

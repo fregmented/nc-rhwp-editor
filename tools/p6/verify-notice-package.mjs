@@ -41,11 +41,11 @@ for(const c of sbom.components) {
 // MIT 전환으로 의도적으로 변경한 앱 메타데이터/고지만 비교에서 제외한다.
 // 모든 PHP/JS/WASM/폰트 등 실행 자산은 기존 기능 시험본과 계속 대조한다.
 const runtime=rows=>Object.fromEntries(rows.filter(([p])=>/^(appinfo|lib|templates|css|js)\//.test(p) && p!=='appinfo/info.xml' && !/^js\/studio\/licenses\/APP-(AGPL|MIT)\.txt$/.test(p)))
-const baseline=readFileSync('artifacts/p6-tested-runtime-manifest.sha256','utf8').trim().split('\n').map(s=>[s.slice(66),s.slice(0,64)])
+const baseline=readFileSync(process.argv[2] ?? 'artifacts/p6-tested-runtime-manifest.sha256','utf8').trim().split('\n').map(s=>[s.slice(66),s.slice(0,64)])
 assert.deepEqual(runtime(manifest),runtime(baseline),'기존 기능 시험 이후 실행 파일 변경')
 const status=JSON.parse(readFileSync(`${app}/RELEASE-STATUS.json`))
 assert.deepEqual(status.blockers,[])
 assert.equal(status.noticeStatus,'complete-conservative-inventory')
 const result={status:'PASS',components:sbom.components.length,manifestFiles:manifest.length,noticeBlockers:status.blockers.length,noticeAudit:status.noticeAudit,runtimeFilesUnchanged:Object.keys(runtime(manifest)).length,archive:pkg.archive,sha256:sha(bytes)}
-writeFileSync('artifacts/p6-notice-package.json',JSON.stringify(result,null,2)+'\n')
+writeFileSync(process.argv[3] ?? 'artifacts/p6-notice-package.json',JSON.stringify(result,null,2)+'\n')
 console.log(JSON.stringify(result,null,2))

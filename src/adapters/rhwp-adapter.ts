@@ -1,10 +1,12 @@
 import { createEditor } from '@rhwp/editor'
 import type { DocumentFormat } from '../api/nextcloud-file-client.js'
 import { checkedExport, UnsafeExportError } from './save-safety.js'
+import { mountEditorMenu } from './editor-menu.js'
 
 interface SafetyBridge {
   version: 1
   isDirty(): boolean
+  markDirty(): void
   export(format: DocumentFormat): unknown
   subscribe(listener: (dirty: boolean) => void): () => void
 }
@@ -24,6 +26,10 @@ export class RhwpAdapter {
   }
 
   open(content: ArrayBuffer, name: string) { return this.editor.loadFile(content, name) }
+  markDirty(): void { this.safety().markDirty() }
+  mountMenu(host: HTMLElement, stylesheet: string): void {
+    mountEditorMenu(this.editor.element.contentDocument!, host, stylesheet)
+  }
   private safety(): SafetyBridge {
     const host = this.editor.element.contentWindow as (Window & { rhwpStudio?: { nextcloudSafety?: SafetyBridge } }) | null
     const bridge = host?.rhwpStudio?.nextcloudSafety

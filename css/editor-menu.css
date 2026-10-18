@@ -1,0 +1,48 @@
+/* RHWP iframe 안에만 적용하는 호스트 메뉴 스타일. */
+#rhwp-controls { display: contents; }
+.nc-file-menu { max-height: calc(100dvh - 48px); overflow-y: auto; }
+#rhwp-controls > .md-item { width: 100%; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; min-height: 32px; margin: 0; }
+#rhwp-controls > .md-item:hover { background: var(--ui-selected, #3875d733); }
+#rhwp-controls > .md-item:disabled { opacity: .45; cursor: default; }
+#rhwp-controls > label { gap: 8px; }
+#rhwp-controls input { accent-color: var(--accent, #3875d7); }
+#rhwp-controls :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#save-status { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 12px; }
+#save-status[data-error] { color: var(--error-color, #e55353); font-weight: bold; flex-basis: 100%; white-space: normal; padding: 8px 0; }
+#status-bar:has(#save-status[data-error]) { height: auto; flex-wrap: wrap; }
+.nc-menu-panel { box-sizing: border-box; max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px; border-block: 1px solid var(--color-border, #888); white-space: normal; color: var(--color-text, #222); font: 13px/1.6 sans-serif; }
+.nc-menu-panel[hidden] { display: none; }
+.nc-menu-panel h2 { margin: 0 0 8px; font-size: 14px; }
+.nc-menu-panel input[type=text] { display: block; width: 100%; box-sizing: border-box; padding: 6px; margin: 6px 0 8px; background: var(--color-surface, #fff); color: inherit; border: 1px solid #888; border-radius: 4px; }
+.nc-menu-panel button { padding: 6px 10px; cursor: pointer; }
+.nc-menu-panel p { margin: 8px 0; }
+@media (max-width: 600px) { #status-bar { display: flex; } }
+/* 저장할 폴더 선택은 다른 이름으로 저장에서만 모달로 표시한다. */
+#save-as-dialog:not([open]) { display: none !important; }
+#save-as-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); box-sizing: border-box; padding: 24px; border: 1px solid var(--color-border, #888); border-radius: 10px; background: var(--color-surface, #fff); color: var(--color-text, #222); font: 14px/1.5 sans-serif; overflow: auto; }
+#save-as-dialog::backdrop { background: #0007; }
+#save-as-dialog h2 { margin: 0 0 16px; font-size: 18px; }
+#save-as-dialog button { padding: 6px 10px; font: inherit; cursor: pointer; }
+#save-as-dialog button:disabled { opacity: .45; cursor: default; }
+#save-as-dialog :focus-visible { outline: 2px solid var(--color-text, #222); outline-offset: 2px; }
+#save-as-dialog input { box-sizing: border-box; border: 1px solid var(--color-border, #888); border-radius: 4px; padding: 8px; background: var(--color-surface, #fff); color: inherit; font: inherit; min-width: 0; }
+#save-as-name { display: block; width: 100%; margin: 6px 0 16px; }
+.nc-folder-toolbar, #folder-search-form { display: flex; align-items: center; gap: 8px; }
+#folder-search { flex: 1; }
+#folder-path { overflow-wrap: anywhere; font-weight: bold; margin: 12px 0; }
+#folder-status { font-size: 12px; margin: 8px 0; }
+#folder-entries { list-style: none; margin: 8px 0; padding: 0; height: min(260px, 30dvh); overflow: auto; border: 1px solid var(--color-border, #888); border-radius: 4px; }
+#folder-entries li { margin: 0; padding: 0; }
+#folder-entries button { display: block; width: 100%; border: 0; border-radius: 0; text-align: left; background: transparent; color: inherit; overflow-wrap: anywhere; }
+#folder-entries button:hover { background: var(--ui-selected, #3875d733); }
+#folder-entries button[data-type=folder] { font-weight: bold; }
+#folder-page { flex: 1; text-align: center; font-size: 12px; }
+#save-as-dialog > label { display: block; margin-top: 16px; }
+#save-as-error { color: var(--error-color, #e55353); white-space: normal; }
+.nc-save-actions { display: flex; justify-content: flex-end; gap: 8px; }
+#overwrite-confirm { padding: 12px; margin: 12px 0; border: 1px solid var(--color-border, #888); border-radius: 6px; white-space: normal; }
+#overwrite-confirm[hidden] { display: none; }
+#overwrite-question { margin: 0 0 12px; overflow-wrap: anywhere; }
+#overwrite-accept { font-weight: bold; }
+#save-as-dialog { position: fixed; inset: 0; margin: auto; }
+#save-as-dialog:has(#overwrite-confirm:not([hidden])) #save-as { visibility: hidden; }

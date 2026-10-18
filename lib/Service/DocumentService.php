@@ -25,6 +25,7 @@ final class DocumentService {
         private DocumentFormat $validator,
         private LoggerInterface $logger,
         private IEventDispatcher $events,
+        private FolderService $folders,
     ) {}
 
     private function file(int $id, bool $write = false): File {
@@ -104,7 +105,7 @@ final class DocumentService {
     private function metadata(File $file, bool $safe, string $contentHash): array {
         return ['fileId' => $file->getId(), 'name' => $file->getName(), 'format' => $this->format($file),
             'size' => $file->getSize(), 'etag' => $this->etag($file, $contentHash), 'canRead' => true,
-            'canSaveAs' => $file->getParent()->isCreatable() && !$file->isEncrypted() && $safe,
+            'canSaveAs' => !$file->isEncrypted() && $safe,
             'canUpdate' => $file->isUpdateable() && !$file->isEncrypted() && $safe, 'maxDocumentBytes' => $this->limit()];
     }
 
@@ -126,8 +127,9 @@ final class DocumentService {
         } finally { $file->unlock(ILockingProvider::LOCK_SHARED); }
     }
 
-    public function write(int $id, string $match, $input): array {
+    public function write(int $id, string $match, $input, ?string $expectedPath = null): array {
         $file = $this->file($id, true);
+        if ($expectedPath !== null && $file->getPath() !== $expectedPath) { throw new ApiException(412, 'revision_conflict', '저장 대상이 이동되었습니다. 다시 확인하세요.'); }
         if ($match === '') { throw new ApiException(428, 'if_match_required', 'If-Match 헤더가 필요합니다.'); }
         if (!preg_match('/^"[^"\x00-\x20\x7f]+"$/D', $match)) { throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.'); }
         if (!$this->config->getSystemValueBool('filelocking.enabled', true)) { throw new ApiException(503, 'locking_required', 'Nextcloud 파일 잠금이 필요합니다.'); }
@@ -140,7 +142,7 @@ final class DocumentService {
             try {
                 $backup = null; $recoveryId = ''; $guarded = false; $originalHash = null;
                 $writing = true; $postHeld = null; $result = null;
-                $listener = function (BeforeNodeWrittenEvent $event) use ($id, $match, $file, $staged, &$backup, &$recoveryId, &$guarded, &$originalHash, &$writing, &$postHeld): void {
+                $listener = function (BeforeNodeWrittenEvent $event) use ($id, $match, $file, $staged, $expectedPath, &$backup, &$recoveryId, &$guarded, &$originalHash, &$writing, &$postHeld): void {
                     if ($event->getNode()->getId() !== $id) { return; }
                     if ($guarded) {
                         // 복원 쓰기의 core shared 잠금을 확보한 뒤 보유 중인 fence를 인계한다.
@@ -153,7 +155,7 @@ final class DocumentService {
                         $original = $this->snapshot($fresh);
                         try {
                             $originalHash = hash_file('sha256', stream_get_meta_data($original)['uri']);
-                            if ($fresh->getPath() !== $file->getPath() || $this->etag($fresh, $originalHash) !== $match) {
+                            if ($fresh->getPath() !== $file->getPath() || ($expectedPath !== null && $fresh->getPath() !== $expectedPath) || $this->etag($fresh, $originalHash) !== $match) {
                                 throw new ApiException(412, 'revision_conflict', '문서가 변경되었습니다. 원본을 다시 열어 주세요.');
                             }
                             if ($fresh->isEncrypted() || !$this->valid($original, $fresh) || !$this->valid($staged, $fresh)) {
@@ -266,34 +268,67 @@ final class DocumentService {
         } finally { if (is_resource($staged)) { fclose($staged); } }
     }
 
-    /** 같은 폴더의 새 이름만 허용하며 기존 대상은 절대 덮어쓰지 않는다. */
-    public function saveAs(int $id, string $name, string $condition, $input): array {
-        if ($condition !== '*') { throw new ApiException(428, 'if_none_match_required', '새 파일 생성 조건이 필요합니다.'); }
+    public function browse(int $id, ?int $folderId = null, string $search = '', int $offset = 0): array {
         $source = $this->file($id);
-        $format = $this->format($source);
+        return $this->folders->listing($folderId ?? $source->getParent()->getId(), $search, $offset);
+    }
+
+    private function copyName(File $source, string $name): void {
+        $this->format($source);
         if (trim($name) !== $name || $name === '' || strlen($name) > 240
             || preg_match('~[\\\\/:*?"<>|\x00-\x1f\x7f]~u', $name) !== 0
             || in_array($name, ['.', '..'], true) || str_ends_with($name, '.')
-            || strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== $format) {
-            throw new ApiException(422, 'invalid_copy_name', '원본과 같은 확장자의 유효한 새 파일 이름을 입력하세요.');
+            || !in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['hwp', 'hwpx'], true)) {
+            throw new ApiException(422, 'invalid_copy_name', 'HWP 또는 HWPX 확장자의 유효한 새 파일 이름을 입력하세요.');
         }
+    }
+
+    public function target(int $id, string $name, ?int $folderId = null): array {
+        $source = $this->file($id);
+        $this->copyName($source, $name);
+        $parent = $this->folders->folder($folderId ?? $source->getParent()->getId());
+        if (!$parent->nodeExists($name)) { return ['exists' => false]; }
+        $target = $parent->get($name);
+        if (!$target instanceof File || !$target->isReadable()) { throw new ApiException(409, 'copy_exists', '같은 이름의 대상에 저장할 수 없습니다.'); }
+        return ['exists' => true, 'meta' => $this->read($target->getId(), false)];
+    }
+
+    /** 신규 생성은 If-None-Match, 확인된 기존 파일 교체는 대상의 If-Match로 구분한다. */
+    public function saveAs(int $id, string $name, string $condition, $input, ?int $folderId = null, ?string $overwriteEtag = null, ?int $overwriteId = null): array {
+        if (($overwriteEtag === null && $condition !== '*') || ($overwriteEtag !== null && $condition !== '')) {
+            throw new ApiException(428, 'save_condition_required', '새 파일 생성 또는 확인한 덮어쓰기 조건이 필요합니다.');
+        }
+        $source = $this->file($id);
+        $this->copyName($source, $name);
         if (!$this->config->getSystemValueBool('filelocking.enabled', true)) { throw new ApiException(503, 'locking_required', 'Nextcloud 파일 잠금이 필요합니다.'); }
+        $parent = $this->folders->folder($folderId ?? $source->getParent()->getId());
+        if ($overwriteEtag !== null) {
+            if ($overwriteId === null || $overwriteId <= 0) { throw new ApiException(428, 'overwrite_confirmation_required', '확인한 저장 대상 ID가 필요합니다.'); }
+            if (!$parent->nodeExists($name)) { throw new ApiException(412, 'revision_conflict', '확인한 저장 대상이 없어졌습니다. 다시 확인하세요.'); }
+            $target = $parent->get($name);
+            if (!$target instanceof File) { throw new ApiException(409, 'copy_exists', '같은 이름의 대상에 저장할 수 없습니다.'); }
+            if ($target->getId() !== $overwriteId) { throw new ApiException(412, 'revision_conflict', '확인한 저장 대상이 교체되었습니다. 다시 확인하세요.'); }
+            if (!$this->read($id, false)['canSaveAs']) { throw new ApiException(422, 'protected_document', '보호 문서는 다른 이름으로 저장할 수 없습니다.'); }
+            return $this->write($target->getId(), $overwriteEtag, $input, $parent->getPath() . '/' . $name);
+        }
+        if (!$parent->isCreatable()) { throw new ApiException(403, 'copy_not_allowed', '이 폴더에 새 파일을 만들 권한이 없습니다.'); }
         $staged = $this->stage($input);
-        $parent = $source->getParent();
         $path = $parent->getPath() . '/' . $name;
         $userPath = $this->root->getUserFolder($this->session->getUser()->getUID())->getPath();
         $guarded = false;
-        $listener = function (BeforeNodeWrittenEvent $event) use ($id, $path, $name, $staged, &$guarded): void {
+        $targetFolderId = $parent->getId();
+        $listener = function (BeforeNodeWrittenEvent $event) use ($id, $targetFolderId, $path, $name, $staged, &$guarded): void {
             if ($event->getNode()->getPath() !== $path) { return; }
             $source = $this->file($id);
-            $parent = $source->getParent();
+            $parent = $this->folders->folder($targetFolderId);
             if ($parent->getPath() . '/' . $name !== $path || !$parent->isCreatable()) {
                 throw new ApiException(403, 'copy_not_allowed', '이 폴더에 새 파일을 만들 권한이 없습니다.');
             }
             if ($parent->nodeExists($name)) { throw new ApiException(409, 'copy_exists', '같은 이름의 파일이 있습니다. 다른 이름을 입력하세요.'); }
             $original = $this->snapshot($source);
             try {
-                if ($source->isEncrypted() || !$this->valid($original, $source) || !$this->valid($staged, $source)) {
+                if ($source->isEncrypted() || !$this->valid($original, $source)
+                    || !$this->validator->validate(stream_get_meta_data($staged)['uri'], strtolower(pathinfo($name, PATHINFO_EXTENSION)))) {
                     throw new ApiException(422, 'protected_document', '보호 또는 보존 미검증 문서는 사본 저장을 지원하지 않습니다.');
                 }
             } finally { fclose($original); }
@@ -308,7 +343,6 @@ final class DocumentService {
         });
         try {
             // 이 사전검사는 UX용이다. 실제 원자적 충돌 검사는 core target 잠금 안의 listener가 수행한다.
-            if (!$parent->isCreatable()) { throw new ApiException(403, 'copy_not_allowed', '이 폴더에 새 파일을 만들 권한이 없습니다.'); }
             if ($parent->nodeExists($name)) { throw new ApiException(409, 'copy_exists', '같은 이름의 파일이 있습니다.'); }
             $expected = hash_file('sha256', stream_get_meta_data($staged)['uri']);
             rewind($staged);

@@ -4,7 +4,7 @@
   <id>nc-rhwp-editor</id>
   <name>nc-rhwp-editor</name>
   <summary>자체 호스팅 HWP/HWPX 편집기와 세션 기반 파일 API</summary>
-  <description>Files의 RHWP로 열기 액션으로 HWP/HWPX를 새 창에서 편집합니다. 안전성 검사 후 수동 저장·선택적 자동 저장·다른 이름으로 저장을 지원합니다. 기존 로그인 세션과 파일 권한·ETag·잠금을 검사합니다. 복잡한 문서의 전체 무손실 보존은 아직 검증되지 않았습니다.</description>
+  <description>Files의 HWP/HWPX를 대형 모달 또는 새 창에서 편집합니다. 안전성 검사 후 수동 저장·선택적 자동 저장·파일별 로컬 초안 복구·다른 이름과 형식으로 저장을 지원합니다. 기존 로그인 세션과 파일 권한·ETag·잠금을 검사합니다. 복잡한 문서의 전체 무손실 보존은 아직 검증되지 않았습니다.</description>
   <version>0.0.1</version>
   <licence>mit</licence>
   <author>Nextcloud RHWP contributors</author>
@@ -12,6 +12,6 @@
   <category>office</category>
   <dependencies>
     <php min-version="8.3" max-version="8.5"/>
-    <nextcloud min-version="35" max-version="35"/>
+    <nextcloud min-version="33" max-version="35"/>
   </dependencies>
 </info>
