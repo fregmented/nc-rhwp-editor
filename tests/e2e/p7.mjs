@@ -133,6 +133,7 @@ for (const [version, base, ids] of matrix) for (const [browserName, engine] of O
     await studio.locator('#save-as').click()
     await expect(studio.locator('#save-status')).toContainText(/이후 저장은 이 파일|차단/, { timeout: 120000 })
     const converted = !(await studio.locator('#save-as-dialog').isVisible())
+    assert.equal(converted, true, '기본 HWP→HWPX는 실제 서버 저장까지 통과해야 한다')
     if (converted) {
       assert.ok(editorFrame.url().match(/\/editor\/(\d+)/)[1] !== String(ids['owner.hwp']))
       const newId = editorFrame.url().match(/\/editor\/(\d+)/)[1]

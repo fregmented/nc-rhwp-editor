@@ -12,7 +12,8 @@ for (const path of ['js/editor.js', 'js/files.js', 'templates/editor.php', 'temp
 }
 const source = execFileSync('tar', ['-xOf', archive, `${root}/SOURCE.tar.gz`], { maxBuffer: 64 * 1024 * 1024 })
 const files = execFileSync('tar', ['-tzf', '-'], { input: source, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).split('\n')
-for (const path of ['compose.p7.yaml', 'src/drafts.ts', 'src/editor-modal.ts', 'tests/e2e/p7.mjs', 'tests/php/p7.php', 'tools/run-p7.ps1']) {
+for (const path of ['compose.p7.yaml', 'src/drafts.ts', 'src/editor-modal.ts', 'tests/e2e/p7.mjs', 'tests/php/p7.php', 'tools/run-p7.ps1',
+  'tools/document-structure.mjs', 'tools/hwp-hwpx-corpus.mjs', 'tests/e2e/hwp-hwpx.mjs', 'tests/frontend/document-structure.test.mjs', 'tools/run-hwp-hwpx.ps1', 'docs/hwp-hwpx.md']) {
   assert.ok(files.includes(`./${path}`), `P7 대응 소스 누락: ${path}`)
 }
 execFileSync(process.execPath, ['tools/p6/verify-notice-package.mjs', 'artifacts/p7-tested-runtime-manifest.sha256', 'artifacts/p7-notice-package.json'], { stdio: 'inherit' })

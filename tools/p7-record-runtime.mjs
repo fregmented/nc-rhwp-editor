@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-for (const [path, count] of [['artifacts/p7/results.json', 4], ['artifacts/p7/results-compat.json', 4], ['artifacts/p7/keyboard.json', 4]]) {
+for (const [path, count] of [['artifacts/p7/results.json', 4], ['artifacts/p7/results-compat.json', 4], ['artifacts/p7/keyboard.json', 4],
+  ['artifacts/hwp-hwpx/e2e.json', 8], ['artifacts/hwp-hwpx/e2e-compat.json', 8]]) {
   const rows = JSON.parse(readFileSync(path))
   assert.equal(rows.length, count, `미완료 시험: ${path}`)
   assert.ok(rows.every(row => row.result === 'PASS'), `실패한 시험: ${path}`)
@@ -16,4 +17,4 @@ function walk(dir) {
 }
 for (const dir of ['appinfo', 'lib', 'templates', 'css', 'js']) walk(dir)
 writeFileSync('artifacts/p7-tested-runtime-manifest.sha256', rows.sort().join('\n') + '\n')
-console.log(`PASS: P7 기능 8조합·키보드 4조합 완료, 실행 파일 ${rows.length}개 SHA-256 기준 기록`)
+console.log(`PASS: P7 기능 8조합·키보드 4조합·HWP→HWPX 16건 완료, 실행 파일 ${rows.length}개 SHA-256 기준 기록`)

@@ -14,6 +14,13 @@ export function documentStructure(doc) {
       const shapes = []
       for (const run of parse(doc.getCharShapeRuns(s, p, 0, length))) {
         const { charShapeId, borderFillId, ...props } = parse(doc.getCharPropertiesAt(s, p, run.startOffset))
+        // RHWP fill_json_values/style_resolver에서 모두 칠하지 않는 상태다.
+        // HWP의 미사용 무늬(-1/#999999)는 HWPX에서 0/#000000으로 재로드된다.
+        // 활성 채우기·무늬나 그 외 서식 차이는 그대로 검사한다.
+        if (props.fillType === 'none' && Number.isInteger(props.patternType) && props.patternType <= 0) {
+          props.patternType = 0
+          props.patternColor = '#000000'
+        }
         const previous = shapes.at(-1)
         if (previous && previous.end === run.startOffset && JSON.stringify(previous.props) === JSON.stringify(props)) previous.end = run.endOffset
         else shapes.push({ start: run.startOffset, end: run.endOffset, props })
