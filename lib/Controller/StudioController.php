@@ -29,14 +29,25 @@ final class StudioController extends Controller {
         return $this->shell('poc');
     }
 
+    #[NoAdminRequired]
+    #[NoCSRFRequired]
+    public function printSurface(): TemplateResponse {
+        return $this->shell('print');
+    }
+
     private function shell(string $template): TemplateResponse {
         $response = new TemplateResponse('nc-rhwp-editor', $template, [
             'assetBase' => $this->urls->linkTo('nc-rhwp-editor', 'js/studio/'),
             'hostScript' => $this->urls->linkTo('nc-rhwp-editor', 'js/poc.js'),
             'hostStyle' => $this->urls->linkTo('nc-rhwp-editor', 'css/poc.css'),
             'studioUrl' => $this->urls->linkToRoute('nc-rhwp-editor.studio.index'),
+            'printUrl' => $this->urls->linkToRoute('nc-rhwp-editor.studio.printSurface'),
         ], TemplateResponse::RENDER_AS_BLANK);
         $policy = new ContentSecurityPolicy();
+        if ($template === 'studio' || $template === 'print') {
+            // 사용자가 선택한 메모리 글꼴을 Studio와 인쇄 문서에서 사용한다.
+            $policy->addAllowedFontDomain('blob:');
+        }
         if ($template === 'studio') {
             $policy->allowEvalWasm();
         } else {

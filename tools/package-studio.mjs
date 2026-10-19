@@ -21,7 +21,7 @@ for (const name of readdirSync(`${output}/assets`).filter(name => name.endsWith(
 }
 // 정적 HTML을 직접 열어 인증/CSP 셸을 우회하지 않도록 PHP 템플릿으로만 배포.
 let html = readFileSync(`${output}/index.html`, 'utf8')
-html = html.replace('<head>', `<head>\n<meta name="rhwp-assets" content="<?php p($_['assetBase']); ?>">`)
+html = html.replace('<head>', `<head>\n<meta name="rhwp-assets" content="<?php p($_['assetBase']); ?>">\n<meta name="rhwp-print-surface" content="<?php p($_['printUrl']); ?>">`)
   .replaceAll('<script ', '<script nonce="<?php p($cspNonce); ?>" ')
   .replace(/(src|href)="\.\//g, '$1="<?php p($_[\'assetBase\']); ?>')
 mkdirSync('templates', { recursive: true })

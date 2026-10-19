@@ -16,6 +16,8 @@
 .nc-menu-panel input[type=text] { display: block; width: 100%; box-sizing: border-box; padding: 6px; margin: 6px 0 8px; background: var(--color-surface, #fff); color: inherit; border: 1px solid #888; border-radius: 4px; }
 .nc-menu-panel button { padding: 6px 10px; cursor: pointer; }
 .nc-menu-panel p { margin: 8px 0; }
+#local-font-panel input[type=file] { display: block; max-width: 100%; margin-block: 8px; }
+#local-font-list { max-height: 160px; overflow: auto; padding-left: 18px; overflow-wrap: anywhere; }
 @media (max-width: 600px) { #status-bar { display: flex; } }
 /* 저장할 폴더 선택은 다른 이름으로 저장에서만 모달로 표시한다. */
 #save-as-dialog:not([open]) { display: none !important; }

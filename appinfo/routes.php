@@ -12,4 +12,5 @@ return ['routes' => [
     ['name' => 'file#target', 'url' => '/api/files/{fileId}/target', 'verb' => 'GET', 'requirements' => ['fileId' => '\\d+']],
     ['name' => 'studio#index', 'url' => '/studio', 'verb' => 'GET'],
     ['name' => 'studio#poc', 'url' => '/poc', 'verb' => 'GET'],
+    ['name' => 'studio#printSurface', 'url' => '/print', 'verb' => 'GET'],
 ]];

@@ -23,12 +23,18 @@ export function mountEditorMenu(frame: Document, host: HTMLElement, stylesheet: 
   const closeMenu = () => frame.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   controls.addEventListener('click', event => {
     const action = (event.target as HTMLElement).closest('button, a')
-    if (action?.matches('#save, #show-save-as, #copy, a')) closeMenu()
-  })
+    if (action?.matches('#save, #show-save-as, #copy, #export-thumbnail, #export-doc, #export-pdf, #print-document, a')) closeMenu()
+  }, true)
   const helpButton = controls.querySelector<HTMLButtonElement>('#show-save-help')!
   const help = controls.querySelector<HTMLElement>('#save-help-panel')!
   helpButton.addEventListener('click', () => {
     help.hidden = !help.hidden
     helpButton.setAttribute('aria-expanded', String(!help.hidden))
+  })
+  const fontsButton = controls.querySelector<HTMLButtonElement>('#show-local-fonts')!
+  const fonts = controls.querySelector<HTMLElement>('#local-font-panel')!
+  fontsButton.addEventListener('click', () => {
+    fonts.hidden = !fonts.hidden
+    fontsButton.setAttribute('aria-expanded', String(!fonts.hidden))
   })
 }

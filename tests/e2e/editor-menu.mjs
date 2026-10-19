@@ -2,6 +2,7 @@ import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { fixtureHeaders } from './fixture-session.mjs'
 const results = []
 const base = process.env.EDITOR_TEST_BASE || 'https://nextcloud'
 const scope = new URL(base).pathname.startsWith('/nextcloud') ? 'subdir' : 'root'
@@ -21,12 +22,12 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
   page.on('dialog', dialog => dialog.accept())
   let dav, headers
   try {
-    await page.goto(`${base}/login`)
+    await page.goto(`${base}/login?redirect_url=${encodeURIComponent(`${new URL(base).pathname.replace(/\/$/, '')}/index.php/apps/nc-rhwp-editor/print`)}`)
     await page.locator('[name=user]').fill('p0-a')
     await page.locator('[name=password]').fill(process.env.P0_USER_PASSWORD)
     await page.locator('[type=submit]').click()
-    await page.waitForURL(url => !url.pathname.includes('login'))
-    headers = { requesttoken: await page.locator('head').getAttribute('data-requesttoken') }
+    await page.waitForURL(url => !url.pathname.includes('login'), { waitUntil: 'load', timeout: 60000 })
+    headers = await fixtureHeaders(context, base)
     const filename = `menu-${name}.hwp`
     dav = `${base}/remote.php/dav/files/p0-a/${filename}`
     assert.ok((await context.request.put(dav, { headers, data: readFileSync('test_samples/public/p0-basic.hwp') })).ok())
@@ -116,15 +117,16 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     await context.request.delete(dav, { headers }); dav = undefined
     const state = JSON.parse(readFileSync('artifacts/p4-state.json', 'utf8').replace(/^\uFEFF/, ''))
     await context.clearCookies()
-    await page.goto(`${base}/login`)
+    await page.goto(`${base}/login?redirect_url=${encodeURIComponent(`${new URL(base).pathname.replace(/\/$/, '')}/index.php/apps/nc-rhwp-editor/print`)}`)
     await page.locator('[name=user]').fill('p0-b')
     await page.locator('[name=password]').fill(process.env.P0_USER_PASSWORD)
     await page.locator('[type=submit]').click()
-    await page.waitForURL(url => !url.pathname.includes('login'))
+    await page.waitForURL(url => !url.pathname.includes('login'), { waitUntil: 'load', timeout: 60000 })
     await page.goto(`${base}/index.php/apps/nc-rhwp-editor/editor/${state[scope]['read.hwp']}`)
     await expect(frame.locator('#copy')).toBeEnabled({ timeout: 120000 })
     await expect(frame.locator('#save')).toBeDisabled()
     await expect(frame.locator('#autosave')).toBeDisabled()
+    await expect(frame.locator('#show-local-fonts')).toBeEnabled()
     assert.deepEqual(errors, [])
     results.push({ base, browser: name, result: 'PASS', checks: '전체 화면, 파일 메뉴, 도움말, 이름 입력, 자동 저장 토글, 다운로드, 저장, Ctrl+S, 충돌 안내, 다른 이름 저장, 읽기 전용' })
   } finally {

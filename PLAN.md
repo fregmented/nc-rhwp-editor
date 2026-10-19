@@ -250,7 +250,15 @@ LICENSE·Nextcloud/composer/npm 선언·앱 SBOM·Studio 앱 고지와 안내 �
 - [x] P7-03 폴더 선택·확인한 덮어쓰기와 HWP/HWPX 형식 선택. 후속 요청으로 비활성 무늬 표현의 오탐을 보정해 공개 HWP 8개 변환 및 8개 브라우저 조합의 HWP→HWPX 저장·재열기·재저장 16건 통과. 실제 손실은 차단. [변환 보고서](docs/hwp-hwpx.md).
 - [x] P7-04 고정 공식 NC 33/34 독립 볼륨과 실제 OCP 타입/PHPStan·저장 통합·두 브라우저 실행 매트릭스 통과. 공통 번들 사용, `info.xml` NC 33~35로 확장.
 - [x] P7-05 공식 기본 액션으로 파일명 단일 클릭을 모달에 연결. native dialog 포커스 격리·종료 후 Files 행 포커스 복원·새 창 대안 유지.
-- [ ] P7-06 썸네일·PDF export/print·추가 편집 플러그인(별도 범위 승인 필요).
+- [x] P7-06 현재 편집 문서 첫 페이지 PNG 썸네일 다운로드(긴 변 최대 320px). Files 목록용 서버 공급자는 별도 범위. [출력 보고서](docs/P7-output-report.md).
+- [x] P7-07 HTML 기반 Word 호환 DOC 다운로드 및 브라우저 ‘PDF로 저장’ 연결. 바이너리 DOC/DOCX·직접 PDF 직렬화는 제외.
+- [x] P7-08 문서 전체 인쇄 미리보기·프린터 선택과 Ctrl+P/⌘P 연결. 실제 프린터 장치는 미검증.
+- [x] P7-09 파일 메뉴의 설치 글꼴 감지·현재 창 TTF/OTF 불러오기·적용·삭제. 글꼴 파일은 서버 업로드/원본 HWP·HWPX 내 포함 없이 사용한다. NC35 루트/하위 경로 × 두 브라우저 × 두 형식 8조합 통과. 간헐 CSRF 거절·재시도 이력과 한계는 [글꼴 보고서](docs/P7-fonts-report.md).
+
+**2026-10-18 P7-06~08 위 범위 구현·검증 완료.** NC 35 루트/하위 경로 × Chromium/Firefox ×
+HWP/HWPX 8조합에서 다운로드·한글 출력·인쇄 호출·조기 종료 복구·원본/dirty 보존 PASS.
+단위 20개·양 경로 PHPStan·기존 저장 메뉴 회귀·인쇄 셸 인증/헤더 검사 PASS.
+범위·재현·남은 제약은 [출력 보고서](docs/P7-output-report.md)를 따른다.
 
 **2026-10-18 P7-01~05 구현·범위 검증 완료.** [P7 보고서](docs/P7-report.md),
 [재현 스크립트](tools/run-p7.ps1), [독립 호환성 환경](compose.p7.yaml).

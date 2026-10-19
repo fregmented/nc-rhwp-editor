@@ -2,12 +2,12 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
   <id>nc-rhwp-editor</id>
-  <name>nc-rhwp-editor</name>
-  <summary>자체 호스팅 HWP/HWPX 편집기와 세션 기반 파일 API</summary>
+  <name>HWP Editor</name>
+  <summary>HWP/HWPX 에디터</summary>
   <description>Files의 HWP/HWPX를 대형 모달 또는 새 창에서 편집합니다. 안전성 검사 후 수동 저장·선택적 자동 저장·파일별 로컬 초안 복구·다른 이름과 형식으로 저장을 지원합니다. 기존 로그인 세션과 파일 권한·ETag·잠금을 검사합니다. 복잡한 문서의 전체 무손실 보존은 아직 검증되지 않았습니다.</description>
   <version>0.0.1</version>
   <licence>mit</licence>
-  <author>Nextcloud RHWP contributors</author>
+  <author>HanWool Lee</author>
   <namespace>Rhwp</namespace>
   <category>office</category>
   <dependencies>

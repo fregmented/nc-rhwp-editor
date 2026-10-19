@@ -5,6 +5,7 @@ import { announceSaved } from './files-sync.js'
 import { UnsafeExportError } from './adapters/save-safety.js'
 import { SaveAsBrowser } from './save-as-browser.js'
 import { DraftStore, type Draft } from './drafts.js'
+import type { LocalFontState } from './adapters/rhwp-adapter.js'
 
 const root = document.querySelector<HTMLElement>('#rhwp-host')!
 const save = document.querySelector<HTMLButtonElement>('#save')!
@@ -35,6 +36,39 @@ const draftList = document.querySelector<HTMLSelectElement>('#draft-list')!
 let drafts: Draft[] = []
 let restoredDraft: string | undefined
 let draftBusy = false
+const fontButtons = ['show-local-fonts', 'detect-local-fonts', 'clear-local-fonts'].map(id => document.querySelector<HTMLButtonElement>(`#${id}`)!)
+const fontFile = document.querySelector<HTMLInputElement>('#local-font-file')!
+const fontStatus = document.querySelector<HTMLElement>('#local-font-status')!
+const fontList = document.querySelector<HTMLElement>('#local-font-list')!
+function renderFonts(state: LocalFontState): void {
+  const names = [...new Set([...state.imported, ...state.families])]
+  fontList.replaceChildren(...names.slice(0, 100).map(name => {
+    const item = document.createElement('li'); item.textContent = name; return item
+  }))
+  fontStatus.textContent = `${state.imported.length}개 파일 글꼴 · ${state.count}개 감지 글꼴.${state.method === 'font-presence-probe' ? ' 이 브라우저는 현재 문서 글꼴 확인만 지원합니다. TTF/OTF 파일도 선택할 수 있습니다.' : ''}${names.length > 100 ? ' 목록은 처음 100개만 표시합니다.' : ''}`
+}
+async function fontOperation(kind: 'detect' | 'import' | 'clear', file?: File): Promise<void> {
+  if (busy || draftBusy || !adapter || !meta || saveAsDialog.open) return
+  busy = true; controls()
+  fontStatus.textContent = '로컬 글꼴을 준비하고 있습니다…'
+  try {
+    const fonts = adapter.fonts()
+    if (kind === 'import' && (!file || file.size > 16 * 1024 * 1024)) throw new Error('TTF/OTF 파일은 16 MiB 이하여야 합니다.')
+    // detect()는 사용자 클릭의 동기 구간에서 호출해 브라우저 권한 요청을 유지한다.
+    const state = kind === 'detect' ? await fonts.detect() : kind === 'clear' ? await fonts.clear() : await fonts.importFile(await file!.arrayBuffer())
+    renderFonts(state)
+    status.textContent = '로컬 글꼴 설정을 반영했습니다. Nextcloud 원본 저장은 별도입니다.'
+  } catch (error) {
+    const detail = error && typeof error === 'object' && 'name' in error && error.name === 'NotAllowedError'
+      ? '브라우저에서 로컬 글꼴 접근을 허용한 뒤 다시 시도하세요.'
+      : error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+        ? error.message : '브라우저 권한과 파일 형식을 확인하세요.'
+    fontStatus.textContent = `글꼴을 불러오지 못했습니다. ${detail} 문서와 편집 내용을 유지합니다.`
+  } finally { busy = false; fontFile.value = ''; controls() }
+}
+fontButtons[1]!.addEventListener('click', () => { void fontOperation('detect') })
+fontButtons[2]!.addEventListener('click', () => { void fontOperation('clear') })
+fontFile.addEventListener('change', () => { const file = fontFile.files?.[0]; if (file) void fontOperation('import', file) })
 
 async function refreshDrafts(): Promise<void> {
   if (!meta) return
@@ -78,6 +112,9 @@ window.addEventListener('message', event => {
 })
 
 function controls(): void {
+  for (const button of fontButtons) button.disabled = busy || draftBusy || !meta
+  fontFile.disabled = busy || draftBusy || !meta
+  for (const button of outputButtons) button.disabled = busy || draftBusy || !meta
   save.disabled = busy || !meta?.canUpdate
   copy.disabled = busy || !meta
   saveAs.disabled = busy || !meta?.canSaveAs || !saveBrowser?.canSave
@@ -179,6 +216,34 @@ async function operation(upload: boolean, newName?: string, automatic = false, o
   }
 }
 
+const outputKinds = ['thumbnail', 'doc', 'pdf', 'print'] as const
+const outputButtons = ['export-thumbnail', 'export-doc', 'export-pdf', 'print-document'].map(id => document.querySelector<HTMLButtonElement>(`#${id}`)!)
+async function output(kind: typeof outputKinds[number]): Promise<void> {
+  if (busy || draftBusy || !adapter || !meta || saveAsDialog.open) return
+  busy = true
+  controls()
+  status.removeAttribute('data-error')
+  status.textContent = kind === 'pdf' ? '인쇄 창에서 PDF로 저장을 선택하세요. 취소해도 편집 내용은 유지됩니다.'
+    : kind === 'print' ? '인쇄 미리보기를 요청했습니다. 미리보기의 인쇄 버튼에서 프린터를 선택하세요.' : '다운로드 준비 중…'
+  try {
+    const blob = await adapter.output(kind, meta.name)
+    if (blob) {
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = meta.name.replace(/\.(hwp|hwpx)$/i, kind === 'thumbnail' ? '-thumbnail.png' : '.doc')
+      anchor.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      status.textContent = kind === 'thumbnail' ? '첫 페이지 PNG 썸네일 다운로드를 요청했습니다. Nextcloud 원본 저장은 별도입니다.'
+        : 'HTML 기반 DOC 다운로드를 요청했습니다. 고급 서식이 달라질 수 있습니다. Nextcloud 원본 저장은 별도입니다.'
+    }
+  } catch {
+    status.setAttribute('data-error', '')
+    status.textContent = '출력을 준비하지 못했습니다. 팝업 허용·문서 상태를 확인하고 다시 시도하세요. 편집 내용은 유지됩니다.'
+  } finally { busy = false; controls() }
+}
+outputButtons.forEach((button, index) => button.addEventListener('click', () => { void output(outputKinds[index]!) }))
+
 save.addEventListener('click', () => { void operation(true) })
 showSaveAs.addEventListener('click', () => saveBrowser?.open())
 copy.addEventListener('click', () => { void operation(false) })
@@ -213,12 +278,13 @@ async function start(): Promise<void> {
   adapter.mountMenu(root, root.dataset.menuStyle!)
   saveBrowser = new SaveAsBrowser(saveAsDialog, client, controls, (name, overwrite) => { void operation(true, name, false, overwrite) })
   meta = opened.meta
+  renderFonts(adapter.fonts().state())
   document.title = meta.name
   saveAsName.value = meta.name.replace(/\.(hwp|hwpx)$/i, '-copy.$1')
   disconnect = adapter.connect(value => {
     dirty = value
     if (!busy && value) status.textContent = '편집 내용이 변경되었습니다. 저장 또는 사본 기능을 이용하세요.'
-  }, () => { if (!saveAsDialog.open) void operation(true) })
+  }, () => { if (!saveAsDialog.open) void operation(true) }, () => { void output('print') })
   document.querySelector<HTMLElement>('#document-name')!.textContent = meta.name
   document.querySelector<HTMLElement>('#document-mode')!.textContent = meta.canUpdate ? '편집' : '열람 전용'
   status.textContent = meta.canUpdate
