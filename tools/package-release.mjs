@@ -4,8 +4,19 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, relative, join } from 'node:path'
 import { verifyNoticeSources } from './p6/verify-notices.mjs'
+import { verifyReleaseEvidence } from './test-evidence.mjs'
 
 const noticeAudit = verifyNoticeSources()
+const provisional = process.argv.includes('--provisional')
+const testedBuildId = provisional ? null : verifyReleaseEvidence()
+let sourceIdentity
+if (existsSync('.git')) {
+  sourceIdentity = { sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    sourceDirty: execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() !== '' }
+} else {
+  sourceIdentity = JSON.parse(readFileSync('SOURCE-VERSION.json'))
+  if (!/^[a-f0-9]{40}$/.test(sourceIdentity.sourceCommit) || typeof sourceIdentity.sourceDirty !== 'boolean') throw new Error('대응 소스 버전 정보가 올바르지 않습니다.')
+}
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const pkg = JSON.parse(readFileSync('package.json'))
@@ -29,8 +40,9 @@ const sourceRoot = `${root}/corresponding-source`
 // 이전 후보와 섞지 않고 새 임시 디렉터리를 사용한다. 기존 폴더는 자동 삭제하지 않는다.
 mkdirSync(app, { recursive: true })
 for (const path of ['appinfo', 'lib', 'templates', 'css', 'js', 'licenses', 'docs', 'LICENSE', 'README.md', 'AGENT.md', 'PLAN.md', 'composer.json', 'upstream.lock.json']) cpSync(path, `${app}/${path}`, { recursive: true })
-for (const path of ['appinfo', 'lib', 'templates', 'css', 'src', 'tools', 'tests', 'docs', 'licenses', 'LICENSE', 'README.md', 'AGENT.md', 'PLAN.md', 'composer.json', 'upstream.lock.json', 'package.json', 'package-lock.json', 'tsconfig.json', 'compose.yaml', 'compose.p1.yaml', 'compose.p6.yaml', 'compose.p7.yaml']) cpSync(path, `${sourceRoot}/${path}`, { recursive: true, filter: path => !path.replaceAll('\\', '/').split('/').includes('node_modules') && !path.endsWith('private-manifest.json') })
+for (const path of ['.github', 'appinfo', 'lib', 'templates', 'css', 'src', 'tools', 'tests', 'docs', 'licenses', 'LICENSE', 'README.md', 'AGENT.md', 'PLAN.md', 'composer.json', 'upstream.lock.json', 'package.json', 'package-lock.json', 'tsconfig.json', 'compose.yaml', 'compose.p1.yaml', 'compose.p6.yaml', 'compose.p7.yaml']) cpSync(path, `${sourceRoot}/${path}`, { recursive: true, filter: path => !path.replaceAll('\\', '/').split('/').includes('node_modules') && !path.endsWith('private-manifest.json') })
 // 시험/빌드용 PHP를 웹 루트에서 실행 가능한 경로로 배포하지 않는다.
+writeFileSync(`${sourceRoot}/SOURCE-VERSION.json`, JSON.stringify(sourceIdentity, null, 2) + '\n')
 execFileSync('tar', ['--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '-czf', `${app}/SOURCE.tar.gz`, '-C', sourceRoot, '.'])
 writeFileSync(`${app}/SOURCE.md`, '# 대응 소스와 빌드\n\n앱 대응 소스·빌드 스크립트·lockfile·시험 코드는 SOURCE.tar.gz에 있다.\n웹 루트 밖의 새 작업 디렉터리에 압축을 풀고 README의 고정 업스트림 확보 및 Docker 빌드 절차를 따른다.\n비공개 문서와 환경 파일은 포함하지 않는다. 공개 fixture는 tools/public-fixtures.mjs와 tools/p5-corpus.mjs로 재생성한다.\n서드파티 정확 버전·소스와 라이선스는 lockfile, SBOM.cdx.json, licenses/를 참조한다.\n후보 패키지이며 RELEASE-STATUS.json과 docs/P6-release-checklist.md의 배포 상태를 먼저 확인한다.\n')
 let components = []
@@ -109,7 +121,8 @@ const blockers = missing.map(label => `개별 고지 미확보: ${label}`)
 if(blockers.length) throw new Error(`미확보 고지로 패키징 중단: ${blockers.join('; ')}`)
 const sbom = { bomFormat: 'CycloneDX', specVersion: '1.6', version: 1, metadata: { component: { type: 'application', name: pkg.name, version: pkg.version, licenses: [{ license: { id: pkg.license } }] } }, components }
 writeFileSync(`${app}/SBOM.cdx.json`, JSON.stringify(sbom, null, 2) + '\n')
-writeFileSync(`${app}/RELEASE-STATUS.json`, JSON.stringify({ status: 'candidate-not-for-production', noticeStatus:'complete-conservative-inventory', noticeAudit, blockers, operationalReview:'docs/P6-release-checklist.md', toolchain: { node: process.version }, sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), sourceDirty: execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() !== '' }, null, 2) + '\n')
+writeFileSync(`${app}/RELEASE-STATUS.json`, JSON.stringify({ status: 'candidate-not-for-production', testedBuildId, provisional,
+  noticeStatus:'complete-conservative-inventory', noticeAudit, blockers, operationalReview:'docs/P6-release-checklist.md', toolchain: { node: process.version }, ...sourceIdentity }, null, 2) + '\n')
 const hashes = {}
 function walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {

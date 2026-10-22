@@ -1,3 +1,5 @@
+import { beginEvidence } from '../../tools/test-evidence.mjs'
+const finishEvidence = beginEvidence(`artifacts/p7/results${process.env.P7_COMPAT ? '-compat' : ''}.json`)
 import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -180,3 +182,5 @@ for (const [version, base, ids] of matrix) for (const [browserName, engine] of O
     writeFileSync(`artifacts/p7/results${process.env.P7_COMPAT ? '-compat' : ''}.json`, JSON.stringify(results, null, 2))
   }
 }
+
+finishEvidence()

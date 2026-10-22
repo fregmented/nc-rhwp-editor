@@ -2,10 +2,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { verifyReleaseEvidence } from './test-evidence.mjs'
+const buildId = verifyReleaseEvidence()
 const pkg = JSON.parse(readFileSync('artifacts/p6-package.json'))
 const archive = `artifacts/${pkg.archive}`
 const root = 'nc-rhwp-editor'
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
+const status = JSON.parse(execFileSync('tar', ['-xOf', archive, `${root}/RELEASE-STATUS.json`]))
+assert.equal(status.provisional, false, '시험 전 설치용 후보는 최종 후보가 아닙니다.')
+assert.equal(status.testedBuildId, buildId)
 for (const path of ['js/editor.js', 'js/files.js', 'templates/editor.php', 'templates/studio.php', 'templates/print.php', 'appinfo/routes.php', 'appinfo/info.xml', 'lib/Controller/StudioController.php', 'lib/Service/DocumentService.php']) {
   const packed = execFileSync('tar', ['-xOf', archive, `${root}/${path}`], { maxBuffer: 16 * 1024 * 1024 })
   assert.equal(sha(packed), sha(readFileSync(path)), `최종 실행 산출물 불일치: ${path}`)

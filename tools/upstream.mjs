@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
+import { verifyCleanUpstream } from './upstream-inputs.mjs'
 
 const root = '.upstream/build-source'
 const revision = '1a76570e833917d15817415a53c09ad61ab3203f'
@@ -18,6 +19,8 @@ const files = ['Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml',
   ...readdirSync(`${root}/assets/fonts`).sort().map(name => `assets/fonts/${name}`)]
 const actual = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 if (actual !== revision) throw new Error(`업스트림 HEAD 불일치: ${actual}`)
+// 선택 해시 외의 Rust/Studio 입력 변경도 거절한다. staged 변경과 새 입력도 포함한다.
+verifyCleanUpstream(root)
 const hashes = Object.fromEntries(files.map(path => [path,
   createHash('sha256').update(readFileSync(`${root}/${path}`)).digest('hex')]))
 const lockPath = 'upstream.lock.json'

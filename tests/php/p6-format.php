@@ -24,3 +24,16 @@ foreach (['password.hwp', 'password.hwpx'] as $name) {
     } catch (\OCA\Rhwp\Service\ApiException $e) { if ($e->status !== 422) { throw $e; } $checks++; }
 }
 echo "PASS: DocumentFormat 독립 단위 검사 $checks\n";
+// 원본 샘플을 수정하지 않고 보호 플래그별 새 임시 사본으로 검증한다.
+$bytes = file_get_contents('/test_samples/public/p0-basic.hwp');
+$header = strpos($bytes, 'HWP Document File');
+if ($header === false) { throw new RuntimeException('FileHeader 누락'); }
+foreach ([2, 4, 16, 128, 256, 512, 1024] as $flag) {
+    $copy = substr_replace($bytes, pack('V', $flag | 1), $header + 36, 4);
+    $temp = tmpfile();
+    try {
+        fwrite($temp, $copy);
+        if ($validator->validate(stream_get_meta_data($temp)['uri'], 'hwp')) { throw new RuntimeException("보호 비트 허용: $flag"); }
+    } finally { fclose($temp); }
+}
+echo "PASS: HWP 보호 비트 7개 저장 차단\n";

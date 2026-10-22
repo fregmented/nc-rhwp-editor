@@ -54,3 +54,29 @@ test('활성 무늬의 색·종류 변경은 채우기 없음 보정에 포함�
     }
   } finally { doc.free() }
 })
+
+for (const format of ['hwp', 'hwpx']) {
+  for (const mods of [{ alignment: 'center' }, { marginLeft: 24, marginRight: 36 }, { lineSpacing: 240 }]) {
+    test(`${format} 문단 서식 변경 차단 ${JSON.stringify(mods)}`, () => {
+      const bytes = readFileSync(`test_samples/public/p0-basic.${format}`)
+      const a = new HwpDocument(bytes), b = new HwpDocument(bytes)
+      try {
+        b.applyParaFormat(0, 0, JSON.stringify(mods))
+        assert.throws(() => assertStructurePreserved(a, b), /구조 또는 서식/)
+      } finally { a.free(); b.free() }
+    })
+  }
+  test(`${format} 표 셀 문자·문단 서식 변경 차단`, () => {
+    const bytes = readFileSync(`test_samples/public/p5/table.${format}`)
+    const a = new HwpDocument(bytes), b = new HwpDocument(bytes), c = new HwpDocument(bytes)
+    try {
+      assertStructurePreserved(a, b)
+      const t = JSON.parse(a.getControls()).find(c => c.ctrlId === 'tbl')
+      const args = [0, t.para, t.controlIndex, 0, 0]
+      b.applyCharFormatInCell(...args, 0, 2, JSON.stringify({ bold: true, textColor: 0xff0000 }))
+      c.applyParaFormatInCell(...args, JSON.stringify({ alignment: 'center', lineSpacing: 240 }))
+      assert.throws(() => assertStructurePreserved(a, b), /구조 또는 서식/)
+      assert.throws(() => assertStructurePreserved(a, c), /구조 또는 서식/)
+    } finally { a.free(); b.free(); c.free() }
+  })
+}

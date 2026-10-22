@@ -1,3 +1,5 @@
+import { verifyEvidence } from './test-evidence.mjs'
+verifyEvidence('artifacts/p7-output/results.json')
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -6,7 +8,6 @@ const results = [...new Map(runs.map(row => [`${row.base}:${row.browser}:${row.f
 assert.equal(results.length, 8, '출력 시험 8조합 미완료')
 assert.equal(new Set(results.map(row => `${row.base}:${row.browser}:${row.format}`)).size, 8)
 assert.ok(results.every(row => row.result === 'PASS'))
-writeFileSync('artifacts/p7-output/results.json', JSON.stringify(results, null, 2) + '\n')
 const rows = []
 function walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

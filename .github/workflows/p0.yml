@@ -1,11 +1,11 @@
-name: P0~P6 Docker 검증
+name: P0~P7 Docker 검증
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   p0:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: 고정 업스트림 확보
@@ -52,12 +52,15 @@ jobs:
       - name: P6 정적 분석·설치 후보·Primary S3·HTTPS 프록시
         shell: pwsh
         run: ./tools/run-p6.ps1 -SkipP1 -SkipRegression
+      - name: P7 NC 33~35·모달·초안·형식 변환·출력·글꼴·최종 패키지
+        shell: pwsh
+        run: ./tools/run-reviewed-release.ps1
       - name: 테스트 환경 종료
         if: always()
-        run: docker compose -f compose.yaml -f compose.p1.yaml -f compose.p6.yaml down
+        run: docker compose -f compose.yaml -f compose.p1.yaml -f compose.p6.yaml -f compose.p7.yaml down
       - name: 시험 증거
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: p0-p6-evidence
+          name: p0-p7-evidence
           path: artifacts/

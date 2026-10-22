@@ -34,7 +34,7 @@ try {
         Invoke-P6Docker "p6-$service-tools-copy" ($p6Compose + @('cp', '.upstream/p6-tools/phpstan.phar', "${service}:/tmp/phpstan.phar"))
         Invoke-P6Docker "p6-$service-phpstan" ($p6Compose + @('exec', '-T', '-u', 'www-data', $service, 'php', '/tmp/phpstan.phar', 'analyse', '-c', '/p0-tools/p6/phpstan.neon', '--no-progress'))
     }
-    Invoke-P6Docker 'p6-package' ($p6Compose + @('run', '--rm', 'node', 'npm', 'run', 'package'))
+    Invoke-P6Docker 'p6-package' ($p6Compose + @('run', '--rm', 'node', 'npm', 'run', 'package', '--', '--provisional'))
     foreach ($service in @('nextcloud', 'nextcloud-subdir', 'nextcloud-s3')) {
         Invoke-P6Docker "p6-$service-package-copy" ($p6Compose + @('cp', $archivePath, "${service}:/tmp/nc-rhwp-editor-candidate.tar.gz"))
         Invoke-P6Docker "p6-$service-lifecycle" ($p6Compose + @('exec', '-T', '-u', 'www-data', $service, 'sh', '/p0-tools/p6/lifecycle.sh'))

@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 cd /workspace/.upstream/build-source
+test "$(git rev-parse HEAD)" = 1a76570e833917d15817415a53c09ad61ab3203f
+git diff --exit-code HEAD -- .
+test -z "$(git ls-files --others -- src crates bindings vendor build.rs .cargo scripts tools rhwp-shared)"
 test "$(rustc --version | cut -d ' ' -f 2)" = 1.93.1
 rustup target add wasm32-unknown-unknown
 if ! command -v wasm-pack >/dev/null 2>&1; then

@@ -10,7 +10,7 @@ try {
         Write-Output "PASS: $Log"
     }
     if (-not $SkipBuild) {
-        Invoke-FontDocker 'p7-fonts-build' ($fontCompose + @('run', '--rm', 'node', 'sh', '-c', 'npm run lint && npm run test:unit && .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-studio.mjs && node tools/package-studio.mjs && .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-editor.mjs'))
+        Invoke-FontDocker 'p7-fonts-build' ($fontCompose + @('run', '--rm', 'node', 'sh', '-c', 'node tools/build-reviewed.mjs'))
     }
     Invoke-FontDocker 'p7-fonts-ready' ($fontCompose + @('up', '-d', '--wait', 'nextcloud', 'nextcloud-subdir'))
     foreach ($fontService in @('nextcloud', 'nextcloud-subdir')) {

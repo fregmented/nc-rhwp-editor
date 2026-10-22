@@ -166,16 +166,32 @@ final class DocumentService {
                                 try { $recovery = $this->appData->newFolder('recovery'); }
                                 catch (\OCP\Files\AlreadyExistsException) { $recovery = $this->appData->getFolder('recovery'); }
                             }
-                            $recoveryId = $id . '-' . bin2hex(random_bytes(16));
-                            $backup = $recovery->newFile($recoveryId);
-                            $backup->putContent($original);
-                            $backupStream = $backup->read();
-                            if (!is_resource($backupStream)) { throw new ApiException(507, 'recovery_verification_failed', '원본 복구본을 확인할 수 없습니다.'); }
+                            $this->locks->acquireLock('rhwp:recovery-budget', ILockingProvider::LOCK_EXCLUSIVE);
                             try {
-                                $digest = hash_init('sha256');
-                                hash_update_stream($digest, $backupStream);
-                                if (hash_final($digest) !== $originalHash) { throw new ApiException(507, 'recovery_verification_failed', '원본 복구본을 확인할 수 없습니다.'); }
-                            } finally { fclose($backupStream); }
+                                // 같은 원본은 하나만 보존한다. 미해결 실패본은 자동 삭제하지 않고
+                                // 파일별 상한에서 다음 저장을 거절해 관리자 복구를 우선한다.
+                                $recoveryId = $id . '-' . $originalHash;
+                                $allRetained = $recovery->getDirectoryListing();
+                                $retained = array_filter($allRetained, static fn($item) => str_starts_with($item->getName(), $id . '-'));
+                                if ($recovery->fileExists($recoveryId)) {
+                                    $backup = $recovery->getFile($recoveryId);
+                                } else {
+                                    if (count($retained) >= 3) { throw new ApiException(507, 'recovery_limit', '미해결 복구본이 있어 관리자의 확인이 필요합니다.'); }
+                                    $totalBytes = array_sum(array_map(static fn($item) => $item->getSize(), $allRetained));
+                                    if (count($allRetained) >= 128 || $totalBytes + $fresh->getSize() > 268435456) {
+                                        throw new ApiException(507, 'recovery_limit', '복구 공간 한도에 도달했습니다. 관리자의 확인이 필요합니다.');
+                                    }
+                                    $backup = $recovery->newFile($recoveryId);
+                                }
+                                $backup->putContent($original);
+                                $backupStream = $backup->read();
+                                if (!is_resource($backupStream)) { throw new ApiException(507, 'recovery_verification_failed', '원본 복구본을 확인할 수 없습니다.'); }
+                                try {
+                                    $digest = hash_init('sha256');
+                                    hash_update_stream($digest, $backupStream);
+                                    if (hash_final($digest) !== $originalHash) { throw new ApiException(507, 'recovery_verification_failed', '원본 복구본을 확인할 수 없습니다.'); }
+                                } finally { fclose($backupStream); }
+                            } finally { $this->locks->releaseLock('rhwp:recovery-budget', ILockingProvider::LOCK_EXCLUSIVE); }
                             $guarded = true;
                         } finally { if (is_resource($original)) { fclose($original); } }
                     } catch (ApiException $e) { throw $e; }
@@ -213,10 +229,13 @@ final class DocumentService {
                         $fresh->putContent($staged);
                         if (!$guarded || $result === null) { throw new ApiException(503, 'write_guard_unavailable', '저장 검증 이벤트를 확인할 수 없습니다.'); }
                     } catch (\Throwable $e) {
-                        if (!$guarded) { throw $e; }
+                        if (!$guarded) {
+                            if ($backup !== null) { $this->deleteRecovery($backup, $recoveryId); }
+                            throw $e;
+                        }
                         // exclusive 승격 거절은 실제 쓰기 전 실패다. 경쟁 독자를 덮어쓰며 복원하지 않는다.
                         if ($e instanceof \OCP\Lock\LockedException) {
-                            $this->logger->warning('RHWP 잠금 경쟁: 복구본 {recoveryId}', ['app' => 'nc-rhwp-editor', 'recoveryId' => $recoveryId]);
+                            $this->deleteRecovery($backup, $recoveryId);
                             throw $e;
                         }
                         $writing = false;
@@ -250,7 +269,8 @@ final class DocumentService {
                         } catch (\Throwable $restoreError) {
                             $this->logger->error('RHWP 복원 실패 {type}', ['app' => 'nc-rhwp-editor', 'type' => get_class($restoreError)]);
                         }
-                        $this->logger->error('RHWP 저장 실패 {type}: 관리자 복구본 {recoveryId}', ['app' => 'nc-rhwp-editor', 'type' => get_class($e), 'recoveryId' => $recoveryId]);
+                        if ($restored) { $this->deleteRecovery($backup, $recoveryId); }
+                        $this->logger->error('RHWP 저장 실패 {type}: 복구 식별자 {recoveryId}', ['app' => 'nc-rhwp-editor', 'type' => get_class($e), 'recoveryId' => $recoveryId]);
                         throw new ApiException($e instanceof \OCP\Files\NotEnoughSpaceException ? 507 : 500,
                             $restored ? 'save_failed_original_restored' : 'save_failed_recovery_retained',
                             $restored ? '저장에 실패하여 원본 바이트를 복원했습니다. 다시 열어 주세요.' : '저장과 원본 복원에 실패했습니다. 관리자가 복구본을 확인해야 합니다.');
@@ -266,6 +286,11 @@ final class DocumentService {
                 }
             } finally { $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE); }
         } finally { if (is_resource($staged)) { fclose($staged); } }
+    }
+
+    private function deleteRecovery(\OCP\Files\SimpleFS\ISimpleFile $backup, string $recoveryId): void {
+        try { $backup->delete(); }
+        catch (\Throwable) { $this->logger->warning('RHWP 복구본 정리 필요 {recoveryId}', ['app' => 'nc-rhwp-editor', 'recoveryId' => $recoveryId]); }
     }
 
     public function browse(int $id, ?int $folderId = null, string $search = '', int $offset = 0): array {

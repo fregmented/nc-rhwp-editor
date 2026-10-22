@@ -1,9 +1,12 @@
+import { beginEvidence } from '../../tools/test-evidence.mjs'
 import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { fixtureHeaders } from './fixture-session.mjs'
 
 const output = 'artifacts/p7-output'
+const finishEvidence = beginEvidence(`${output}/results.json`)
 mkdirSync(output, { recursive: true })
 const prior = process.env.OUTPUT_RESUME ? JSON.parse(readFileSync(`${output}/results.json`)) : []
 const results = [...new Map(prior.map(row => [`${row.base}:${row.browser}:${row.format}`, row])).values()]
@@ -30,12 +33,12 @@ for (const base of bases) for (const [browserName, engine] of Object.entries({ c
   const page = await context.newPage()
   page.setDefaultTimeout(30000)
   try {
-    await page.goto(`${base}/login?redirect_url=${encodeURIComponent(`${new URL(base).pathname.replace(/\/$/, '')}/index.php/apps/files/`)}`)
+    await page.goto(`${base}/login?redirect_url=${encodeURIComponent(`${new URL(base).pathname.replace(/\/$/, '')}/index.php/apps/nc-rhwp-editor/studio?chrome=embed`)}`)
     await page.locator('[name=user]').fill('p0-a')
     await page.locator('[name=password]').fill(process.env.P0_USER_PASSWORD)
     await page.locator('[type=submit]').click()
     await page.waitForURL(url => !url.pathname.includes('/login'), { waitUntil: 'load', timeout: 60000 })
-    const headers = { requesttoken: await page.locator('head').getAttribute('data-requesttoken') }
+    const headers = await fixtureHeaders(context, base)
     for (const format of ['hwp', 'hwpx']) {
       const label = `${new URL(base).pathname.startsWith('/nextcloud') ? 'subdir' : 'root'}-${browserName}-${format}`
       console.log('START', label)
@@ -43,8 +46,7 @@ for (const base of bases) for (const [browserName, engine] of Object.entries({ c
       const dav = `${base}/remote.php/dav/files/p0-a/${filename}`
       const source = readFileSync(`test_samples/public/output-basic.${format}`)
       // Firefox의 페이지 전환 뒤에는 해당 페이지의 현재 CSRF 토큰을 사용한다.
-      await page.goto(`${base}/index.php/apps/files/`)
-      headers.requesttoken = await page.locator('head').getAttribute('data-requesttoken')
+      Object.assign(headers, await fixtureHeaders(context, base))
       const created = await context.request.put(dav, { headers, data: source })
       assert.ok(created.ok(), `시험 복사본 생성 HTTP ${created.status()}: ${(await created.text()).slice(0, 600)}`)
       try {
@@ -160,3 +162,5 @@ for (const base of bases) for (const [browserName, engine] of Object.entries({ c
     writeFileSync(`${output}/results.json`, JSON.stringify(results, null, 2))
   }
 }
+
+finishEvidence()

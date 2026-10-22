@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { studioSafety } from './studio-safety.mjs'
+import { selectFontFace } from './font-selection.mjs'
 
 const root = resolve('.upstream/build-source/rhwp-studio')
 export default {
@@ -21,14 +22,37 @@ export default {
     transformIndexHtml: { order: 'pre', handler(html) {
       // PWA plugin과 등록 코드를 포함하지 않는 별도 빌드 설정.
       return html.replace(/(src|href)="\//g, '$1="./')
+        .replace(/^.*data-cmd="edit:document-history".*\r?\n/gm, '')
     } },
     transform(code, id) {
       if (id.endsWith('/src/main.ts')) return studioSafety(code)
+      if (id.endsWith('/src/history/idb-store.ts')) {
+        // 자체 호스팅에서는 계정 구분 없는 레거시 저장소를 읽거나 쓰지 않는다.
+        // 기존 데이터는 자동 삭제하지 않고 접근을 차단한다(관리자 정리 대상).
+        const anchor = 'async function withDb<T>('
+        if (!code.includes(anchor)) throw new Error('RHWP 이력 저장소 계약 변경')
+        return code.replace('function openDb(): Promise<IDBDatabase | null> {',
+          'function openDb(): Promise<IDBDatabase | null> { throw new Error("Nextcloud에서는 브라우저 문서 이력을 사용할 수 없습니다.");')
+          .replace('export async function getHistoryPayload(id: string): Promise<HistoryPayload | null> {',
+            'export async function getHistoryPayload(id: string): Promise<HistoryPayload | null> { return null;')
+      }
+      if (id.endsWith('/src/command/commands/edit.ts')) {
+        if (!code.trimEnd().endsWith('];')) throw new Error('RHWP 이력 명령 계약 변경')
+        return code + "\nconst historyIndex = editCommands.findIndex(command => command.id === 'edit:document-history');\nif (historyIndex >= 0) editCommands.splice(historyIndex, 1);"
+      }
+      if (id.endsWith('/src/command/shortcut-map.ts')) {
+        if (!code.includes("'edit:document-history'")) throw new Error('RHWP 이력 단축키 계약 변경')
+        return code.replace(/^.*'edit:document-history'.*\r?\n/gm, '')
+      }
       if (id.endsWith('/src/core/local-fonts.ts')) {
         const anchor = 'async function readSfntFontNames('
         const fallback = 'const candidates = hostLookup.aliases.get(target) ?? [];'
         if (!code.includes(anchor) || !code.includes(fallback)) throw new Error('RHWP 로컬 글꼴 계약 변경')
-        return code.replace(anchor, 'export ' + anchor).replace(fallback, `${fallback}
+        const start = code.indexOf('  const styled = candidates.filter', code.indexOf('export function resolveRendererLocalFont'))
+        const end = code.indexOf('\n}', start)
+        if (start < 0 || end < 0) throw new Error('RHWP 글꼴 선택 계약 변경')
+        return (code.slice(0, start) + `  return (${selectFontFace.toString()})(candidates, style);` + code.slice(end))
+          .replace(anchor, 'export ' + anchor).replace(fallback, `${fallback}
   if (candidates.length === 0) return resolveLocalFont(name);`)
       }
       if (id.endsWith('/src/command/print-pages.ts')) {

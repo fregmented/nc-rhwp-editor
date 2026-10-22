@@ -112,7 +112,7 @@ final class DocumentFormat {
             $data = $chain($u32($fileHeader, 116), $miniFat, static fn(int $id): string => substr($miniStream, $id * 64, 64), 4);
             if (strlen($data) < 256 || substr($data, 0, 17) !== 'HWP Document File') { $this->invalid(); }
             // password, distribution, DRM, certificate encryption/signature 보존은 미지원.
-            return ($u32($data, 36) & (2 | 4 | 16 | 256 | 512 | 1024)) === 0;
+            return ($u32($data, 36) & (2 | 4 | 16 | 128 | 256 | 512 | 1024)) === 0;
         } finally { fclose($handle); }
     }
 }

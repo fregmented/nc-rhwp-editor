@@ -1,5 +1,10 @@
 # 독립 DB/볼륨으로 이전 서버를 설치한다. 기존 NC 35 데이터에 downgrade하지 않는다.
 services:
+  node:
+    # 최종 패키지의 Cargo 고지 수집에는 P6와 같은 읽기 전용 소스 캐시가 필요하다.
+    volumes:
+      - cargo-cache:/usr/local/cargo/registry:ro
+      - cargo-git:/usr/local/cargo/git:ro
   nextcloud:
     volumes:
       - ./artifacts:/p7-artifacts

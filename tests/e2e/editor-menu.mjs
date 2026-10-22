@@ -1,3 +1,4 @@
+import { beginEvidence } from '../../tools/test-evidence.mjs'
 import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -7,6 +8,7 @@ const results = []
 const base = process.env.EDITOR_TEST_BASE || 'https://nextcloud'
 const scope = new URL(base).pathname.startsWith('/nextcloud') ? 'subdir' : 'root'
 const output = `artifacts/editor-menu/${scope}`
+const finishEvidence = beginEvidence(`${output}/results.json`)
 mkdirSync(output, { recursive: true })
 for (const [name, engine] of Object.entries({ chromium, firefox })) {
   const browser = await engine.launch()
@@ -136,3 +138,5 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
   }
 }
 console.log(JSON.stringify(results, null, 2))
+
+finishEvidence()

@@ -256,7 +256,7 @@ LICENSE·Nextcloud/composer/npm 선언·앱 SBOM·Studio 앱 고지와 안내 �
 - [x] P7-09 파일 메뉴의 설치 글꼴 감지·현재 창 TTF/OTF 불러오기·적용·삭제. 글꼴 파일은 서버 업로드/원본 HWP·HWPX 내 포함 없이 사용한다. NC35 루트/하위 경로 × 두 브라우저 × 두 형식 8조합 통과. 간헐 CSRF 거절·재시도 이력과 한계는 [글꼴 보고서](docs/P7-fonts-report.md).
 
 **2026-10-18 P7-06~08 위 범위 구현·검증 완료.** NC 35 루트/하위 경로 × Chromium/Firefox ×
-HWP/HWPX 8조합에서 다운로드·한글 출력·인쇄 호출·조기 종료 복구·원본/dirty 보존 PASS.
+HWP/HWPX 8조합에서 다운로드·한글 출력·인쇄 호출·SVG 준비 후 미리보기 닫기·재출력·원본/dirty 보존 PASS.
 단위 20개·양 경로 PHPStan·기존 저장 메뉴 회귀·인쇄 셸 인증/헤더 검사 PASS.
 범위·재현·남은 제약은 [출력 보고서](docs/P7-output-report.md)를 따른다.
 
@@ -454,3 +454,11 @@ interface RhwpAdapter {
 - 검증 명령·범위·근거: [저장 위치 선택 보고서](docs/save-browser.md).
 
 - 2026-10-18 로딩 중 저장 모달 깜빡임 수정: Nextcloud CSS에서 닫힌 dialog가 표시되는 현상 재현. 비활성 template·hidden·닫힌 상태 CSS로 초기 노출 차단. 저장 메뉴에서만 열기 유지. 근거: docs/save-browser.md, tests/e2e/startup.mjs.
+
+### 2026-10-19 — 검토 지적 수정
+
+- [x] F1~F7 및 CanvasKit 로컬 글꼴 선택 수정, 실패 재현 회귀 추가.
+- [x] 빌드·시험 시작/종료·결과·패키지의 해시/빌드 ID 연결, NC 33~35/P7 필수 CI 연결.
+- [x] Docker 프런트 47개·릴리스 도구 6개·지원 버전 PHP/브라우저·CanvasKit 32조합·최종 후보 패키지 검증 PASS.
+- 중첩 개체 저장은 보존 검증 범위 밖으로 차단한다. 기존 공통 이력과 미해결 복구본은 자동 삭제하지 않는다.
+- 실제 검증 결과와 잔여 범위: [검토 수정 보고서](docs/review-fixes-2026-10-19.md).

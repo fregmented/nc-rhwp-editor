@@ -1,3 +1,5 @@
+import { beginEvidence } from '../../tools/test-evidence.mjs'
+const finishEvidence = beginEvidence('artifacts/p7/keyboard.json')
 import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
@@ -43,3 +45,5 @@ for (const base of ['https://nextcloud', 'https://nextcloud-subdir/nextcloud']) 
     }
   }
 }
+
+finishEvidence()

@@ -1,3 +1,5 @@
+import { verifyEvidence } from './test-evidence.mjs'
+for (const path of ['artifacts/p7-fonts/results.json','artifacts/p7-output/results.json','artifacts/editor-menu/root/results.json']) verifyEvidence(path)
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'

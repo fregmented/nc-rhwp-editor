@@ -1,3 +1,5 @@
+import { beginEvidence } from '../../tools/test-evidence.mjs'
+const finishEvidence = beginEvidence(`artifacts/hwp-hwpx/e2e${process.env.P7_COMPAT ? '-compat' : ''}.json`)
 import { chromium, firefox, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -88,3 +90,5 @@ for (const base of bases) for (const [name, engine] of Object.entries({ chromium
     writeFileSync(`artifacts/hwp-hwpx/e2e${process.env.P7_COMPAT ? '-compat' : ''}.json`, JSON.stringify(results, null, 2))
   }
 }
+
+finishEvidence()

@@ -1,6 +1,7 @@
 // 자체 호스팅 Studio 전용. 글꼴 바이트는 이 창의 메모리에만 보관한다.
 import { detectLocalFonts, clearStoredLocalFonts, getLocalFontState, getLocalFonts,
   readSfntFontNames, setHostFontProvider, getHostFontState } from '@/core/local-fonts'
+import { validateFontMetadata } from './font-metadata.mjs'
 
 export function createNextcloudFonts({ documentFonts, changed }) {
   const imported = new Map()
@@ -42,6 +43,7 @@ export function createNextcloudFonts({ documentFonts, changed }) {
       if (imported.size >= 16 || [...imported.values()].reduce((sum, entry) => sum + entry.bytes.byteLength, bytes.byteLength) > 64 * 1024 * 1024) throw new Error('한 창에서 최대 16개·합계 64 MiB의 글꼴을 사용할 수 있습니다.')
       const tag = new DataView(bytes).getUint32(0)
       if (tag !== 0x00010000 && tag !== 0x4f54544f) throw new Error('TTF/OTF 단일 글꼴 파일을 선택하세요. TTC/WOFF는 지원하지 않습니다.')
+      validateFontMetadata(bytes)
       const names = await readSfntFontNames({ blob: async () => new Blob([bytes]) })
       const family = names.families.find(name => /[가-힣]/.test(name)) ?? names.families[0]
       if (!family || family.length > 200 || /[\u0000-\u001f]/.test(family)) throw new Error('글꼴의 이름을 확인할 수 없습니다.')

@@ -10,13 +10,15 @@ try {
         Write-Output "PASS: $Log"
     }
     if (-not $SkipBuild) {
-        Invoke-P7Docker 'p7-build' ($p7Compose + @('run', '--rm', 'node', 'sh', '-c', 'npm ci --no-audit --no-fund && npm run lint && npm run test:unit && .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-studio.mjs && node tools/package-studio.mjs && .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-editor.mjs && .upstream/build-source/rhwp-studio/node_modules/.bin/vite build --config tools/vite-files.mjs'))
+        Invoke-P7Docker 'p7-build' ($p7Compose + @('run', '--rm', 'node', 'sh', '-c', 'node tools/build-reviewed.mjs'))
     }
     Invoke-P7Docker 'p7-start' ($p7Compose + @('up', '-d', '--wait', 'nextcloud', 'nextcloud-subdir', 'nextcloud33', 'nextcloud34'))
     $p7State = @{}
     foreach ($p7Service in @('nextcloud', 'nextcloud-subdir', 'nextcloud33', 'nextcloud34')) {
         Invoke-P7Docker "p7-$p7Service-install" ($p7Compose + @('exec', '-T', $p7Service, 'sh', '/p0-tools/p7-install.sh'))
         Invoke-P7Docker "p7-$p7Service-php" ($p7Compose + @('exec', '-T', '-u', 'www-data', $p7Service, 'php', '/p0-tests/p7.php'))
+        Invoke-P7Docker "p7-$p7Service-protection" ($p7Compose + @('exec', '-T', '-u', 'www-data', $p7Service, 'php', '/p0-tests/p6-format.php'))
+        Invoke-P7Docker "p7-$p7Service-recovery" ($p7Compose + @('exec', '-T', '-u', 'www-data', $p7Service, 'php', '/p0-tests/review-recovery.php'))
         Invoke-P7Docker "p7-$p7Service-save-browser" ($p7Compose + @('exec', '-T', '-u', 'www-data', $p7Service, 'php', '/p0-tests/save-browser.php'))
         Invoke-P7Docker "p7-$p7Service-phpstan-copy" ($p7Compose + @('cp', '.upstream/p6-tools/phpstan.phar', "${p7Service}:/tmp/phpstan.phar"))
         Invoke-P7Docker "p7-$p7Service-phpstan" ($p7Compose + @('exec', '-T', '-u', 'www-data', $p7Service, 'php', '/tmp/phpstan.phar', 'analyse', '-c', '/p0-tools/p6/phpstan.neon', '--no-progress'))
