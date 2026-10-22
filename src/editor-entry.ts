@@ -131,6 +131,10 @@ function controls(): void {
 function message(error: unknown, opening = false): string {
   if (error instanceof UnsafeExportError) return error.message
   if (!(error instanceof FileApiError)) return '편집기 작업에 실패했습니다.'
+  if (error.code === 'invalid_size_configuration') return '서버의 문서 크기 제한 설정(max_document_bytes)이 잘못되었습니다. 관리자에게 512~104857600 범위의 바이트 정수로 설정하도록 요청하세요. 기본값은 16777216(16 MiB)입니다.'
+  if (error.code === 'server_memory_limit') return '서버의 PHP 가용 메모리가 문서 크기 제한에 비해 부족합니다. 관리자에게 PHP memory_limit과 max_document_bytes 설정을 확인하도록 요청하세요.'
+  if (error.code === 'revision_unavailable') return '파일 수정 토큰(ETag)을 확인할 수 없습니다. 관리자에게 파일 스토리지 상태를 확인하도록 요청하세요.'
+  if (error.code === 'locking_required') return 'Nextcloud 파일 잠금이 꺼져 있어 저장할 수 없습니다. 관리자에게 파일 잠금 설정을 확인하도록 요청하세요.'
   if (error.status === 401 || error.status === 403 || (error.status === 412 && error.code !== 'revision_conflict' && error.code !== 'open_conflict')) {
     return '로그인 세션 또는 권한을 확인하세요. 별도 창에서 다시 로그인한 뒤 재시도할 수 있습니다.'
   }

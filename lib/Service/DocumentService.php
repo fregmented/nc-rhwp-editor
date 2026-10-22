@@ -49,8 +49,8 @@ final class DocumentService {
 
     public function limit(): int {
         $value = $this->config->getAppValue('nc-rhwp-editor', 'max_document_bytes', '16777216');
-        if (!ctype_digit($value) || (int)$value < 512 || (int)$value > 67108864) {
-            throw new ApiException(503, 'invalid_size_configuration', '관리자가 문서 크기 제한을 확인해야 합니다.');
+        if (!ctype_digit($value) || (int)$value < 512 || (int)$value > 104857600) {
+            throw new ApiException(503, 'invalid_size_configuration', 'max_document_bytes는 512~104857600 범위의 바이트 정수여야 합니다. 기본값은 16777216(16 MiB)입니다.');
         }
         return (int)$value;
     }

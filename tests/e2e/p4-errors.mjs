@@ -30,6 +30,13 @@ try {
         await page.reload()
         await expect((await editorControl(page, '#save-status'))).toContainText('통신 또는 서버 오류로 문서를 열지 못했습니다')
         await expect((await editorControl(page, '#save-status'))).not.toContainText('저장 결과')
+        await page.route(`**/apps/nc-rhwp-editor/api/files/${id}/meta`, route => route.fulfill({status:503,contentType:'application/json',body:'{"code":"invalid_size_configuration"}'}))
+        await page.reload()
+        await expect((await editorControl(page, '#save-status'))).toContainText('max_document_bytes')
+        await expect((await editorControl(page, '#save-status'))).toContainText('16777216')
+        await expect((await editorControl(page, '#save-status'))).toContainText('104857600')
+        await expect((await editorControl(page, '#save'))).toBeDisabled()
+        await expect((await editorControl(page, '#copy'))).toBeDisabled()
         results.push({base,browser:name,scenario:'손상 문서·초기 서버 오류 안내·포커스',passed:true})
         console.log(`PASS ${name} ${install} errors`)
       } finally { await browser.close() }

@@ -11,3 +11,7 @@ test_samples/*
 tests/fixtures/private-manifest.json
 artifacts/*
 !artifacts/.gitkeep
+
+*.gz
+
+nc-rhwp-editor-0.0.1-candidate.tar.gz.sha256

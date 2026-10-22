@@ -47,6 +47,34 @@ sudo -u www-data php occ app:enable nc-rhwp-editor
 sudo -u www-data php /var/www/nextcloud/occ config:app:set nc-rhwp-editor max_document_bytes --value=16777216
 ```
 
+설정값은 **512~104857600 범위의 바이트 정수**여야 한다. `16M`, `100MB`, 빈 값이나 범위 밖 숫자는 허용하지 않는다.
+
+### 최대 100 MiB 설정
+
+100 MiB는 104857600바이트이며 100 MB(100000000바이트) 파일도 포함한다. 이 상한 변경을 포함한 서버 코드를 먼저 배포해야 한다. 기존 64 MiB 상한 버전에서는 아래 값을 설정하면 503이 발생한다.
+
+Podman의 `nextcloud` 컨테이너에서는 다음과 같이 설정한다.
+
+```sh
+sudo podman exec -u www-data nextcloud php /var/www/html/occ config:app:set nc-rhwp-editor max_document_bytes --value=104857600
+```
+
+현재 메모리 검사는 요청 시점의 PHP 가용 메모리가 `설정 제한 × 4 + 16 MiB` 이상이어야 한다. 100 MiB 설정에는 요청이 이미 사용 중인 메모리 외에 416 MiB가 필요하다. 웹 요청을 처리하는 PHP의 `memory_limit`을 512M 이상에서 검토하고, 가용 메모리가 부족하면 더 높이거나 문서 제한을 낮춘다. CLI 설정만 변경해서는 웹 요청에 적용되지 않을 수 있다. 웹 서버·프록시의 요청 크기 제한도 저장할 바이트 크기보다 커야 한다.
+
+100 MiB 문서의 실제 RHWP 열기·편집·저장 성능은 미검증이다. HWPX의 압축 해제 합계 128 MiB 및 개별 XML 8 MiB 검사는 별도 보호 장치로 유지되므로 파일 크기만으로 모든 문서의 열기를 보장하지 않는다.
+
+## 문서를 열 때 503이 발생하는 경우
+
+개발자 도구의 Network에서 `/api/files/{id}/meta` 응답 본문의 `code`를 확인한다.
+`invalid_size_configuration`이면 문서 내용 검사 전에 `max_document_bytes` 설정이 거절된 것이다.
+현재 값을 확인하고 위 명령으로 16777216(16 MiB)로 설정한 뒤 문서를 다시 연다.
+
+```sh
+sudo -u www-data php /var/www/nextcloud/occ config:app:get nc-rhwp-editor max_document_bytes
+```
+
+이 오류는 위 설정 변경으로 해소할 수 있으며 앱 재설치가 필요하지 않다. 다른 `code`이거나 JSON 응답이 아니면 같은 원인으로 단정하지 말고 Nextcloud 및 웹 서버 로그를 확인한다.
+
 ## 패키지 상태와 복구
 
 이 패키지는 기존 시험 증거와 현재 빌드의 일치를 확인한 **0.0.1 설치 후보**다. 정식 서명·태그가 없는 상태이며 `RELEASE-STATUS.json`의 `candidate-not-for-production` 표시를 유지한다. 서버별 운영 검증 범위와 잔여 항목은 압축 내부 `docs/P6-release-checklist.md`, 수정 후 검증 결과는 `docs/review-fixes-2026-10-19.md`에서 확인한다.

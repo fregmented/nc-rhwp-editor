@@ -1,5 +1,8 @@
 # PLAN.md — RHWP 기반 Nextcloud HWP/HWPX 편집 앱 구현 계획
 
+- 2026-10-22: 최대 100 MB 요청에 맞춰 설정 상한을 100 MiB로 확대(기본 16 MiB 유지). PHP 경계 시험·배포 안내 추가. 실제 대형 문서 및 신규 빌드·PHP 시험 미검증. 상세: [100 MiB 변경 기록](docs/100-mib-limit.md).
+- 2026-10-22: 파일 열기 `503 invalid_size_configuration` 원인 확인(설정값 200000000이 64 MiB 상한 초과). 오류 안내와 진단 문서·E2E 시나리오 보완. 기존 단위 테스트 47개 통과, 신규 빌드·PHP·E2E 미검증. 상세: [진단 기록](docs/meta-503-2026-10-22.md).
+
 > 문서 버전: 0.1 / 2026-10-17  
 > 대상: **Nextcloud 35** · RHWP v0.8.7 / `main` SHA `1a76570e833917d15817415a53c09ad61ab3203f`  
 > 전제: 별도 문서 서버 없음, 서버측 Nextcloud Filesystem API 사용, 세션 인증, 자체 호스팅 RHWP Studio  

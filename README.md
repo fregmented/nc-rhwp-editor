@@ -111,7 +111,7 @@ CI 구성은 [.github/workflows/p0.yml](.github/workflows/p0.yml)에 있다.
 APCu 라우트 캐시와 OPcache를 갱신한다. CI에도 같은 P2 절차를 추가했다.
 
 기본 서버 크기 방어선은 16 MiB다. `occ config:app:set nc-rhwp-editor max_document_bytes --value=16777216`으로
-설정한다(512 B~64 MiB, PHP 가용 메모리도 검사). 이는 WASM/브라우저 최대 지원 크기 측정 결과가 아니며,
+설정한다(512 B~100 MiB, PHP 가용 메모리도 검사). 이는 WASM/브라우저 최대 지원 크기 측정 결과가 아니며,
 운영 최대 크기·대용량 시험은 P5/P6에 남는다. PHP/웹 서버 요청 제한도 별도로 맞춰야 한다.
 
 원본 저장 전 AppData의 `nc-rhwp-editor/recovery`에 복구본을 만들고, 성공 시 삭제한다. 실패하면
